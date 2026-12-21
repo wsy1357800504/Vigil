@@ -1,0 +1,145 @@
+<Window
+    x:Class="Guanlan.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="观澜 · Vigil">
+    <Grid x:Name="RootGrid" Background="{ThemeResource PageBgBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- WinUI 3 风格自定义标题栏：左侧应用图标与标题，右侧为系统最小化/最大化/关闭按钮 -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="32" Background="{ThemeResource PageBgBrush}" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,0,0,0" VerticalAlignment="Center">
+                <Image x:Name="TitleBarIcon" Width="18" Height="18" VerticalAlignment="Center" />
+                <TextBlock Text="观澜" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource TextTitleBrush}" VerticalAlignment="Center" />
+                <Border Background="{ThemeResource BadgeAccentBgBrush}" CornerRadius="4" Padding="5,1,5,2" VerticalAlignment="Center">
+                    <TextBlock Text="Vigil" FontSize="10.5" FontWeight="SemiBold" Foreground="{ThemeResource AccentSoftBrush}" />
+                </Border>
+                <Border Width="1" Height="12" Background="{ThemeResource DividerBrush}" VerticalAlignment="Center" Margin="2,0" />
+                <TextBlock Text="屏幕与摄像头智能监控" FontSize="11.5" Foreground="{ThemeResource MutedBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+            <!-- 右上角全局开关：通知（静音全部托盘通知气泡）与开机自启（整个软件窗口共享） -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,150,0" Spacing="6">
+                <ToggleButton x:Name="TitleNotifyToggle" Click="TitleNotifyToggle_Click" Height="24" MinHeight="0" MinWidth="0" Padding="9,0" FontSize="11.5" CornerRadius="5"
+                              Background="{ThemeResource TitleButtonBgBrush}" BorderBrush="{ThemeResource TitleButtonBorderBrush}" BorderThickness="1"
+                              ToolTipService.ToolTip="全局通知开关：关闭后不再弹出任何托盘通知气泡（包括开机自启提示、触发提醒、安全提醒、解锁提醒等）；监控与任务提示音不受影响">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <FontIcon Glyph="&#xEA8F;" FontSize="11" />
+                        <TextBlock x:Name="TitleNotifyText" Text="通知：开" FontSize="11.5" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton x:Name="TitleAutoStartToggle" Click="TitleAutoStartToggle_Click"
+                              Height="24" MinHeight="0" MinWidth="0" Padding="9,0" FontSize="11.5" CornerRadius="5"
+                              Background="{ThemeResource TitleButtonBgBrush}" BorderBrush="{ThemeResource TitleButtonBorderBrush}" BorderThickness="1"
+                              ToolTipService.ToolTip="开机自启（全局开关）：登录 Windows 后自动在系统托盘运行观澜，摄像头与屏幕定时任务可按设定自动开始/停止">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <FontIcon Glyph="&#xE7E8;" FontSize="11" />
+                        <TextBlock x:Name="TitleAutoStartText" Text="开机自启：关" FontSize="11.5" />
+                    </StackPanel>
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <NavigationView
+            x:Name="Nav"
+            Grid.Row="1"
+            PaneDisplayMode="Left"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="210"
+            CompactPaneLength="52"
+            SelectionChanged="Nav_SelectionChanged"
+            Background="Transparent">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NavScreen" Content="屏幕监控" Tag="screen">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7F4;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavCamera" Content="摄像头监控" Tag="camera">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE722;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavLive" Content="实时检测" Tag="live">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavAlarms" Content="报警信息" Tag="alarms">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xEA8F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavHistory" Content="事件历史" Tag="history">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE81C;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavSettings" Content="偏好设置" Tag="settings">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE713;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavHelp" Content="使用说明" Tag="help">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE897;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavAbout" Content="关于" Tag="about">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE946;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.PaneFooter>
+                <StackPanel Margin="12,6,10,12" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse x:Name="FooterDot" Width="8" Height="8" Fill="{ThemeResource SubtleBrush}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="FooterStatus" Text="空闲" FontSize="12" Foreground="{ThemeResource TextSoftBrush}" />
+                    </StackPanel>
+                    <TextBlock x:Name="FooterTask" Text="尚未开始监控" FontSize="11" Foreground="{ThemeResource SubtleBrush}" TextTrimming="CharacterEllipsis" MaxWidth="170" />
+                </StackPanel>
+            </NavigationView.PaneFooter>
+            <Frame x:Name="ContentFrame" />
+        </NavigationView>
+
+        <!-- 应用锁覆盖层（启用安全与加密后，启动或自动锁定时显示） -->
+        <Grid x:Name="LockOverlay" Grid.Row="0" Grid.RowSpan="2" Background="{ThemeResource PageBgBrush}" Visibility="Collapsed" Canvas.ZIndex="100">
+            <Border Background="{ThemeResource PanelBgBrush}" BorderBrush="{ThemeResource BorderSoftBrush}" BorderThickness="1" CornerRadius="12" Padding="28,24,28,24"
+                    Width="460" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="10">
+                    <Image x:Name="LockIcon" Width="64" Height="64" HorizontalAlignment="Center" />
+                    <TextBlock Text="应用已锁定" FontSize="21" FontWeight="SemiBold" Foreground="{ThemeResource TextTitleBrush}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="LockSubtitle" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button x:Name="LockHelloButton" Content="使用 Windows Hello 快速解锁（指纹 / 人脸 / PIN）" Click="LockHello_Click"
+                            Visibility="Collapsed" HorizontalAlignment="Stretch" Margin="0,4,0,0" Padding="10,7" />
+                    <PasswordBox x:Name="LockPasswordBox" PlaceholderText="请输入应用密码" KeyDown="LockPasswordBox_KeyDown" Margin="0,2,0,0" />
+                    <Button x:Name="LockUnlockButton" Content="解锁" Style="{StaticResource AccentButtonStyle}" Click="LockUnlock_Click" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="LockError" FontSize="12" Foreground="{ThemeResource BadBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+                    <Border Height="1" Background="{ThemeResource CardStrokeBrush}" Margin="0,4,0,4" />
+                    <TextBlock Text="其他解锁方式" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextSoftBrush}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="LockTotpBox" Grid.Column="0" PlaceholderText="开发者验证器 6 位一次性验证码" MaxLength="6" />
+                        <Button Grid.Column="1" Content="开发者解锁" Click="LockTotp_Click" Padding="12,6" />
+                    </Grid>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="LockRecoveryBox" Grid.Column="0" PlaceholderText="恢复密钥（个人恢复密钥或开发者恢复密钥，25 位）" MaxLength="40" />
+                        <Button Grid.Column="1" Content="恢复密钥解锁" Click="LockRecovery_Click" Padding="12,6" />
+                    </Grid>
+                    <TextBlock x:Name="LockHint" FontSize="11.5" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

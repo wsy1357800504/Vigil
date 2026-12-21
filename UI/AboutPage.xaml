@@ -1,0 +1,101 @@
+<Page
+    x:Class="Guanlan.UI.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+    <Grid Padding="28,22,28,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="关于" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
+            <TextBlock Text="软件信息、免责声明与隐私政策" FontSize="13" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,12">
+            <StackPanel Spacing="12" Padding="0,0,0,24" MaxWidth="980" HorizontalAlignment="Left">
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image x:Name="AboutIcon" Width="88" Height="88" VerticalAlignment="Top" Margin="0,2,18,0" />
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="观澜" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
+                                <Border Background="{ThemeResource BadgeAccentBgBrush}" CornerRadius="6" Padding="8,2,8,4" VerticalAlignment="Center">
+                                    <TextBlock Text="Vigil" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AccentSoftBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="屏幕与摄像头智能监控 · 离线 AI · 教室大屏值守助手" FontSize="13.5" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="AboutVersionText" Text="版本 dv1.0.0-insider1.0" FontSize="13" Foreground="{ThemeResource AccentSoftBrush}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="AboutDeveloperText" Text="由 Vigil 开发组 开发与维护" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" />
+                            <TextBlock x:Name="AboutEditionText" Visibility="Collapsed" FontSize="12.5" Foreground="{ThemeResource WarnBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="更新内容（dv1.0.1-insider1.0）" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="• 新增「实时检测」分区：输入海康摄像头 IP/端口/账号/密码/通道号，通过标准 RTSP 实时预览；多个实时检测任务可同时运行，并且可与屏幕监控、摄像头监控任务同时运行。内置人员检测与危险行为判定（打架、翻越、抛掷等），自动截图/录像；联网时优先使用网络/设备时间并标注「NT」，断网或取不到时回退电脑时间并标注「LT」；预留其他品牌摄像头接口。&#x0a;• 新增「报警信息」板块：统一汇总屏幕、摄像头、实时检测的行为报警与监测提醒（遮挡/离线/断流等），支持按来源、行为类别、处理状态筛选，标记已处理/全部已处理/清除已处理/删除。&#x0a;• 新增人员行为检测（屏幕/摄像头/实时检测任务均可按需开启）：人员进入、人员离开、徘徊滞留、人群聚集、快速奔跑、人员跌倒、打架冲突、翻越越界、攀爬、抛掷物品；翻越/攀爬依据可调「警戒线位置」判断；对之后录制的视频/事件打行为标签，在历史页与回放中显示并支持按行为类别筛选（不回溯分析旧视频）。&#x0a;• 新增 IP 网段批量添加与网络设备扫描：探测 80/554/8000 端口与 HTTP 指纹，只读扫描不修改摄像头；可勾选结果批量创建实时检测任务。&#x0a;• 安装程序支持在安装向导中自选安装路径；安装包文件名改为英文 GuanlanVigil_Setup_dv1.0.1-insider1.0.exe，新版默认安装目录 F:\观澜 dv1.0.1，与旧版 dv1.0.0 并存不覆盖。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="软件简介" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="AboutIntroText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="观澜 · Vigil 是一款面向教室大屏、机房、办公等需要长时间运行的 Windows 监控工具，分为两个相互独立的分区：&#x0a;• 屏幕监控分区：框选屏幕上的矩形/多边形检测区域，按任务选择「检测人（离线 AI）」或「检测物体移动（轻量剪影）」，可框选时间区域并把画面上的时间水印合并为时间条，支持全屏/区域截图、全屏/区域短视频、持续录像与间隔抓拍、隐私遮挡、画面静止提醒等。&#x0a;• 摄像头监控分区：调用系统摄像头（如教室大屏广角摄像头），专门针对不关机长期值守优化，可选择摄像头与分辨率、水平镜像，使用「移动侦测」或「AI 识别人形」检测画面中是否有人乱动/进入，并自动保存叠加系统时间的截图与短视频；支持画面遮挡/摄像头断线提醒、定时启停与独立历史记录；摄像头分区内可同时运行多个摄像头任务（同一物理摄像头同一时间只能被一个任务使用），单个任务支持多个定时时间段。&#x0a;两个分区各自拥有独立的任务、设置、历史、截图与录像目录；屏幕监控与摄像头监控互斥（同一时间只运行其中一个分区），可通过全局快捷键/托盘/悬浮窗统一控制。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="功能亮点" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="AboutFeaturesText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="• 离线 AI：人物识别模型随程序提供，不联网、无需账号，画面分析全部在本机完成。&#x0a;• 摄像头专属优化：设备枚举与选择、采集分辨率、水平镜像、移动侦测/AI 人形识别、声音异常检测（麦克风音量突增时触发，不录音不保存音频）、低照度增强（软件夜视增强：关闭 / 自动 / 始终开启，可调强度）、低帧率长期运行、预录 + 触发后录像、系统时间水印（无需框选时间区域）。&#x0a;• 画面异常提醒：摄像头被遮挡、变黑、卡死或断开时自动提醒并记入事件历史。&#x0a;• 证据留存：触发截图、短视频、事件历史、内置播放器，以及一键导出的 ZIP 证据包（含 CSV 事件清单）。&#x0a;• 多任务与多时段：摄像头分区支持多个任务同时运行（任务卡片独立控制，同一物理摄像头同一时间只能被一个任务占用）；单个任务可添加多个定时时间段；主窗口右上角（整个软件右上角）提供全局「开机自启」开关。&#x0a;• 外观与通知：WinUI 3 原生亚克力（Acrylic）透明模糊背景（默认开启，可关闭）、主题跟随系统/浅色/深色可选、主窗口右上角全局「通知：开/关」按钮（关闭后不弹任何托盘通知气泡）。&#x0a;• 独立分区：屏幕监控与摄像头监控互不干扰，各自保留配置与历史，切换运行时自动停止另一个分区的任务。" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="AboutSecurityCard" Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="安全与加密（应用锁）" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="• 密码保护：密码从不以明文或可逆形式保存。程序用 PBKDF2-SHA256（21 万次迭代、随机盐）从密码派生密钥，再用 AES-256-GCM 包裹随机生成的 256 位主密钥；验证密码等价于成功解密主密钥，因此无法从本地文件直接读出或还原密码。&#x0a;• 全内容加密：启用后，数据目录中的设置/任务/历史（settings.json、tasks.json、history.json、camera_*.json）、屏幕与摄像头截图、录像均以 AES-256-GCM 分块加密（GLV1 容器）存储；应用通过内存中的主密钥按需解密显示。请勿在加密后直接用外部看图/播放软件打开截图或录像，请通过本软件查看或「导出证据包」。&#x0a;• 开发者解锁：使用 TOTP 一次性验证码（6 位数字，30 秒刷新，基于 RFC 6238）。密钥以拆分混淆形式内置于本构建，不写入数据目录；验证成功后由该密钥派生的 KEK 解开主密钥。同一验证码只能使用一次。请勿公开分发本安装包给无关人员。&#x0a;• 恢复密钥（启用时仅显示一次）：启用应用锁完成后，软件会立即随机生成你的「个人恢复密钥」（25 位）并在弹窗中只显示一次；必须勾选「已保存」才能关闭，关闭后不会再显示、复制或导出，也无法找回。请抄写到纸上或保存到密码管理器，不要与电脑放在一起。忘记密码时，在锁定界面输入这串恢复密钥即可解锁（忽略大小写、空格与连字符）。若个人恢复密钥也遗失，可由 Vigil 开发组 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁；开发者密钥不在软件界面显示、不写入数据目录。&#x0a;• 敏感操作验证：修改应用密码或关闭加密前必须验证身份，支持「当前密码」「恢复密钥（个人恢复密钥或开发者恢复密钥）」「开发者验证器一次性验证码（TOTP）」任选其一；验证码验证后防重放，验证失败计入失败次数与安全告警日志（连续 5 次失败锁定 30 秒）。&#x0a;• 解锁时长：可按 10/20/30/60/120 分钟档位或 1–1440 分钟自定义；超时后界面自动锁定并隐藏悬浮窗，已运行的监控继续在后台加密保存。&#x0a;• 快速解锁与隐私：本机配置了 Windows Hello（指纹/人脸/PIN）时，锁屏界面提供快速解锁（主密钥副本由 Windows DPAPI 绑定当前 Windows 用户保护）；可开启「锁定隐私模式」在锁定时隐藏托盘图标、悬浮窗与全部通知（后台继续加密保存）；历史页支持导出用打开密码加密的证据包 .glvpkg；每次解锁失败都会记录到 数据\security_alerts.log 并在托盘可见时提醒。&#x0a;• 安全边界：本软件为纯离线单机工具，不提供云端账户或远程吊销；拥有管理员权限或能接触程序文件与运行内存的人员理论上仍可能进行逆向分析；导出的 ZIP 证据包与「使用说明」等为主动生成的明文文件。请妥善保管 Windows 账户、程序目录、密码、恢复密钥与验证器。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="免责声明" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="1. 本软件由 Vigil 开发组 按“现状”提供，用于合法的教室、机房、办公等场所的安全与秩序辅助管理。我们不对软件的绝对准确性、完整性、及时性或适用于特定用途作出任何明示或默示的保证。&#x0a;2. 人员识别、移动侦测、画面遮挡/断线判断与画面静止提醒均基于算法自动判断，可能存在漏报、误报或延迟；本软件仅作为辅助工具，不能替代人工巡查、学校管理制度或专业安防系统，请勿将其作为唯一的安全或考勤依据。&#x0a;3. 使用本软件进行屏幕监控、摄像头监控、截图或录像前，您应遵守中华人民共和国及相关地区的法律法规、学校/单位规章制度，并在被摄区域以显著方式告知被摄人员（如张贴提示标识）；涉及未成年人的，应由学校、教师或监护人依法履行保护职责。&#x0a;4. 严禁将本软件用于偷拍、窥探隐私、骚扰、歧视、非法取证或其他侵害他人合法权益的用途。因使用或滥用本软件产生的一切法律责任与后果，由使用者自行承担。&#x0a;5. 在适用法律允许的最大范围内，Vigil 开发组 不对因使用或无法使用本软件导致的任何直接、间接、偶然或后果性损失（包括但不限于数据丢失、设备故障、停课或其他损失）承担责任。&#x0a;6. 本软件可能包含第三方开源组件，其许可与免责条款以相应组件为准（见下方“技术与开源许可”）。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="隐私政策" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="我们重视隐私。观澜 · Vigil 的设计原则是“本地处理、离线优先、最小化收集”：&#x0a;1. 不收集、不上传：本软件不要求注册账号，不包含任何遥测、统计、广告或云端上传功能，不会将您的屏幕画面、摄像头画面、音频、配置或文件发送给 Vigil 开发组 或任何第三方。&#x0a;2. 摄像头与屏幕访问：仅当您手动开始对应监控任务后，软件才调用系统摄像头或抓取屏幕画面；所有图像仅在本机内存中用于实时预览、检测与保存，停止任务后即释放摄像头设备。&#x0a;3. 本地存储：任务配置、偏好设置、事件历史、截图、录像与导出文件均保存在程序所在目录（安装版为 F:\观澜\，便携版为便携文件夹内）。卸载默认保留“数据/截图/录像/摄像头/导出”等用户文件，您可自行删除；删除整个程序目录即可清除全部本地数据。&#x0a;4. 网络：本软件不需要联网即可使用全部功能；导出证据包、打开外部播放器等操作仅在本机进行。&#x0a;5. 开机自启：仅在您主动开启时写入当前用户的注册表启动项（HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run，值名 Guanlan），关闭开关即移除（可在主窗口右上角全局「开机自启」按钮或偏好设置中切换）。&#x0a;6. 证据与合规：您保存、导出的截图与录像由您自行保管和处置。请在学校/单位制度与法律要求的范围内使用，尊重被摄人员的知情权与隐私权，特别是涉及未成年人时。&#x0a;7. 本地加密：当您启用应用锁后，所有本地配置、历史与媒体文件都会以 AES-256-GCM 加密存储；主密钥仅在解锁时派生/解包并保存在进程内存中，程序退出后清除。个人恢复密钥在启用完成时由本机随机生成并仅向您显示一次，请由您自行离线保管（软件不保存其明文，之后不再显示）；开发者恢复密钥与开发者解锁密钥内置/由 Vigil 开发组 私下持有，仅用于忘记密码时的应急解锁。主动导出的证据包 ZIP 为明文，请自行妥善保管。&#x0a;8. 政策更新：本政策随软件版本更新而更新，最新内容以软件内「关于 → 隐私政策」为准。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="技术与开源许可" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="界面与运行时：WinUI 3（Windows App SDK 1.8，自包含）/ .NET 8（x64，自包含）。&#x0a;图像处理与视频编码：OpenCvSharp 4.11 / OpenCV 4.11（Apache-2.0 / BSD 许可），MP4V 编码由 OpenCV 内置 FFmpeg 组件提供。&#x0a;离线人物检测模型：OpenCV Zoo — MediaPipe Person Detection（Apache-2.0 许可），随程序本地运行。&#x0a;视频播放：WinUI MediaPlayerElement（系统 Media Foundation）。&#x0a;安装包制作：Inno Setup 6（Inno Setup License）。&#x0a;其他第三方组件的版权与许可归各自作者所有。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="开发与反馈" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="AboutFooterText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="观澜 · Vigil  ·  版本 dv1.0.0-insider1.0  ·  Vigil 开发组。感谢使用本软件，欢迎通过发布渠道向 Vigil 开发组 反馈使用体验与功能建议。" />
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

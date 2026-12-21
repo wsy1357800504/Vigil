@@ -1,0 +1,47 @@
+<Page
+    x:Class="Guanlan.UI.HistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+    <Grid Padding="28,22,28,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="9" Margin="0,0,0,10">
+            <Grid>
+                <StackPanel Margin="0,0,380,0">
+                    <TextBlock Text="事件历史" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
+                    <TextBlock x:Name="SummaryText" Text="屏幕监控、摄像头监控与实时检测各自独立记录，可用下方按钮切换分区，并按任务与行为类别筛选。" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Spacing="8">
+                    <Button Content="刷新" Click="Refresh_Click" />
+                    <Button x:Name="ExportButton" Content="导出证据包" Style="{StaticResource AccentButtonStyle}" Click="Export_Click" />
+                    <Button x:Name="OpenPkgButton" Content="打开加密包" Click="OpenEncryptedPkg_Click" />
+                    <Button Content="数据目录" Click="OpenDataDir_Click" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ToggleButton x:Name="ModeScreenBtn" Content="屏幕监控记录" IsChecked="True" Click="ModeScreen_Click" Padding="12,6" />
+                <ToggleButton x:Name="ModeCameraBtn" Content="摄像头监控记录" Click="ModeCamera_Click" Padding="12,6" />
+                <ToggleButton x:Name="ModeLiveBtn" Content="实时检测记录" Click="ModeLive_Click" Padding="12,6" />
+                <ComboBox x:Name="TaskFilter" Width="170" SelectionChanged="TaskFilter_SelectionChanged" VerticalAlignment="Center" />
+                <ComboBox x:Name="BehaviorFilter" Width="150" SelectionChanged="BehaviorFilter_SelectionChanged" VerticalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+
+        <InfoBar x:Name="NoticeBar" Grid.Row="1" IsOpen="False" IsClosable="True" Severity="Informational" Margin="0,0,0,10" />
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <StackPanel x:Name="EventList" Spacing="10" Padding="0,0,0,14" />
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyState" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Visibility="Collapsed">
+            <FontIcon Glyph="&#xE81C;" FontSize="46" Foreground="{ThemeResource IconDimBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="暂无触发记录" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource TextBodyBrush}" HorizontalAlignment="Center" />
+            <TextBlock x:Name="EmptyHint" Text="开始监控后，检测到人员或画面变化时会自动生成记录。" FontSize="13" Foreground="{ThemeResource MutedBrush}" HorizontalAlignment="Center" />
+        </StackPanel>
+    </Grid>
+</Page>

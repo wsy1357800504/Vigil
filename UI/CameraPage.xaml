@@ -1,0 +1,45 @@
+<Page
+    x:Class="Guanlan.UI.CameraPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+    <Grid Padding="28,22,28,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel Margin="0,0,250,0">
+                <TextBlock Text="摄像头监控" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
+                <TextBlock Text="摄像头监控分区：调用系统摄像头（如教室大屏广角摄像头），检测到画面移动或人员时保存带系统时间的截图与短视频。支持多个摄像头任务同时运行（同一物理摄像头同一时间只能被一个任务使用）；与「屏幕监控」分区互斥，同一时间只运行其中一个分区。"
+                           FontSize="13" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                <Button x:Name="CleanupButton" Content="清理旧文件" Click="CleanupButton_Click" />
+                <Button x:Name="NewCameraButton" Style="{StaticResource AccentButtonStyle}" Click="NewCameraButton_Click" Padding="14,7">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE710;" FontSize="12" />
+                        <TextBlock Text="新建摄像头任务" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,10">
+            <InfoBar x:Name="NoticeBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <StackPanel x:Name="CameraList" Spacing="12" Padding="0,0,0,14" />
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyState" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Visibility="Collapsed">
+            <FontIcon Glyph="&#xE722;" FontSize="56" Foreground="{ThemeResource IconDimBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="还没有摄像头任务" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource TextBodyBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="点击「新建摄像头任务」，选择系统摄像头（无摄像头时可选「测试画面」体验功能），即可开始。" FontSize="13" Foreground="{ThemeResource MutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="560" />
+            <Button Content="新建第一个摄像头任务" Style="{StaticResource AccentButtonStyle}" Click="NewCameraButton_Click" HorizontalAlignment="Center" Padding="18,8" />
+        </StackPanel>
+    </Grid>
+</Page>
