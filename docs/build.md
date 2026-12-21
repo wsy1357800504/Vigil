@@ -72,7 +72,7 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
 #define MyAppExeName "Guanlan.exe"
 
 [Setup]
-AppId={{<每个版本独立的 GUID>}
+AppId=每个版本独立的 GUID（按 Inno Setup 语法用双大括号包裹）
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
