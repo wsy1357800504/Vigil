@@ -126,12 +126,12 @@ public sealed partial class SettingsPage : Page
         if (App.IsLiteEdition)
         {
             AutoStartHint.Text = AutoStart.IsEnabled()
-                ? "当前已开启：登录 Windows 后会自动在系统托盘启动观澜（启动参数 --minimized），屏幕监控定时任务会按设定时间自动开始/停止。也可以在软件主窗口右上角（整个软件右上角）的「开机自启」按钮切换。启动命令：" + AutoStart.CommandLine
+                ? "当前已开启：登录 Windows 后会自动在系统托盘启动Guanlan Vigil（启动参数 --minimized），屏幕监控定时任务会按设定时间自动开始/停止。也可以在软件主窗口右上角（整个软件右上角）的「开机自启」按钮切换。启动命令：" + AutoStart.CommandLine
                 : "当前未开启：不会写入开机启动项。开启后将在当前用户的注册表启动项中写入：" + AutoStart.CommandLine + "；登录后自动在托盘运行，屏幕监控定时任务可自动执行。也可以在软件主窗口右上角（整个软件右上角）的「开机自启」按钮切换。";
             return;
         }
         AutoStartHint.Text = AutoStart.IsEnabled()
-            ? "当前已开启：登录 Windows 后会自动在系统托盘启动观澜（启动参数 --minimized），摄像头监控与屏幕监控的定时任务会按设定时间自动开始/停止。若启用了应用锁，需先解锁一次后定时任务才会加载运行。也可以在软件主窗口右上角（整个软件右上角）的「开机自启」按钮切换。启动命令：" + AutoStart.CommandLine
+            ? "当前已开启：登录 Windows 后会自动在系统托盘启动Guanlan Vigil（启动参数 --minimized），摄像头监控与屏幕监控的定时任务会按设定时间自动开始/停止。若启用了应用锁，需先解锁一次后定时任务才会加载运行。也可以在软件主窗口右上角（整个软件右上角）的「开机自启」按钮切换。启动命令：" + AutoStart.CommandLine
             : "当前未开启：不会写入开机启动项。开启后将在当前用户的注册表启动项中写入：" + AutoStart.CommandLine + "；登录后自动在托盘运行，摄像头/屏幕定时任务可自动执行。也可以在软件主窗口右上角（整个软件右上角）的「开机自启」按钮切换。";
     }
 
@@ -179,7 +179,7 @@ public sealed partial class SettingsPage : Page
         _loadingAppearance = true;
         try
         {
-            ThemeBox.SelectedIndex = s.ThemeMode == "Light" ? 1 : (s.ThemeMode == "Dark" ? 2 : 0);
+            ThemeBox.SelectedIndex = s.ThemeMode == "Light" ? 1 : 0;
             AcrylicSwitch.IsOn = s.AcrylicEnabled;
             NotificationsSwitch.IsOn = !s.NotificationsDisabled;
         }
@@ -190,8 +190,8 @@ public sealed partial class SettingsPage : Page
     {
         if (_loadingAppearance || _loading) return;
         var app = App.Instance;
-        string mode = (ThemeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "System";
-        if (mode != "Light" && mode != "Dark") mode = "System";
+        string mode = (ThemeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Dark";
+        if (mode != "Light") mode = "Dark";
         if (app.Store.Settings.ThemeMode == mode) return;
         app.Store.Settings.ThemeMode = mode;
         app.Store.SaveSettings();
@@ -258,7 +258,7 @@ public sealed partial class SettingsPage : Page
             _ => (s.HotkeyResume, "继续监控", new[] { ("停止监控", s.HotkeyStop), ("暂停监控", s.HotkeyPause) })
         };
         var dialog = new HotkeyCaptureDialog(label, current, conflicts) { XamlRoot = XamlRoot };
-        var res = await dialog.ShowAsync();
+        var res = await dialog.ShowThemedAsync();
         if (res != ContentDialogResult.Primary || dialog.Result == null) return;
 
         var newCfg = dialog.Result;
@@ -358,7 +358,7 @@ public sealed partial class SettingsPage : Page
         app.Store.SaveSettings();
         UpdateAutoStartHint();
         NoticeBar.Message = want
-            ? "已开启开机自动启动：下次登录 Windows 后观澜会自动在托盘运行，摄像头/屏幕定时任务会按设定执行（若启用了应用锁，需要先解锁一次）。"
+            ? "已开启开机自动启动：下次登录 Windows 后Guanlan Vigil会自动在托盘运行，摄像头/屏幕定时任务会按设定执行（若启用了应用锁，需要先解锁一次）。"
             : "已关闭开机自动启动，并移除了启动项。";
         NoticeBar.IsOpen = true;
         app.ShowNotice(NoticeBar.Message);
@@ -468,7 +468,7 @@ public sealed partial class SettingsPage : Page
         if (_loadingPrivacy || !SecurityService.IsEnabled) return;
         SecurityService.PrivacyModeWhenLocked = PrivacyModeSwitch.IsOn;
         ShowSecurityNotice(PrivacyModeSwitch.IsOn
-            ? "已开启锁定隐私模式：界面锁定后会隐藏托盘图标与全部通知，已运行的监控仍在后台加密保存；需要解锁时重新运行桌面「观澜」快捷方式即可唤出锁屏界面。"
+            ? "已开启锁定隐私模式：界面锁定后会隐藏托盘图标与全部通知，已运行的监控仍在后台加密保存；需要解锁时重新运行桌面「Guanlan Vigil」快捷方式即可唤出锁屏界面。"
             : "已关闭锁定隐私模式：锁定后托盘图标保留，可双击托盘图标打开锁屏界面。", InfoBarSeverity.Informational);
     }
 
@@ -539,7 +539,7 @@ public sealed partial class SettingsPage : Page
         var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(new TextBlock
         {
-            Text = "启用后，所有设置、任务、历史、截图、录像与摄像头记录都会立即使用 AES-256-GCM 加密存储；密码仅用于派生密钥来包裹随机主密钥，不会以明文或可逆形式保存。\n请先停止正在运行的监控任务，并牢记密码。\n启用完成后，会立即生成你的「个人恢复密钥」（25 位）并只显示这一次，请务必抄写或保存好；忘记密码时可用它解锁，也可联系 Vigil 开发组 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁（个人恢复密钥与开发者密钥都不会保存明文，开发者密钥不在软件界面显示）。",
+            Text = "启用后，所有设置、任务、历史、截图、录像与摄像头记录都会立即使用 AES-256-GCM 加密存储；密码仅用于派生密钥来包裹随机主密钥，不会以明文或可逆形式保存。\n请先停止正在运行的监控任务，并牢记密码。\n启用完成后，会立即生成你的「个人恢复密钥」（25 位）并只显示这一次，请务必抄写或保存好；忘记密码时可用它解锁，也可联系 Vigil Dev Team 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁（个人恢复密钥与开发者密钥都不会保存明文，开发者密钥不在软件界面显示）。",
             TextWrapping = TextWrapping.Wrap, Foreground = Ui.Soft, FontSize = 12.5
         });
         panel.Children.Add(pwd1);
@@ -558,7 +558,7 @@ public sealed partial class SettingsPage : Page
             if (p != (pwd2.Password ?? "")) { args.Cancel = true; err.Text = "两次输入的密码不一致，请重新输入。"; err.Visibility = Visibility.Visible; return; }
             chosen = p;
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || chosen == null) return;
+        if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary || chosen == null) return;
 
         var app = App.Instance;
         app.StopActive();
@@ -664,7 +664,7 @@ public sealed partial class SettingsPage : Page
             chosenMethod = auth.Method;
             chosenCred = cred;
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || chosenNew == null) return;
+        if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary || chosenNew == null) return;
         NoticeBar.IsOpen = false;
         var result = await SecurityService.ChangePasswordWithAuthAsync(chosenMethod, chosenCred, chosenNew);
         ShowSecurityNotice(result.Message, result.Ok ? InfoBarSeverity.Success : InfoBarSeverity.Error);
@@ -704,7 +704,7 @@ public sealed partial class SettingsPage : Page
             chosenCred = cred;
             confirmed = true;
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || !confirmed) return;
+        if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary || !confirmed) return;
         var app = App.Instance;
         app.StopActive();
         ShowSecurityNotice("正在验证并解密文件，请稍候…", InfoBarSeverity.Informational);

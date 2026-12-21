@@ -23,7 +23,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        AppWindow.Title = "观澜 · Vigil";
+        AppWindow.Title = "Guanlan Vigil";
         try { AppWindow.SetIcon(Path.Combine(AppPaths.AssetsDir, "guanlan.ico")); } catch { }
         try { DpiSubclass.Attach(WindowNative.GetWindowHandle(this)); } catch { }
 
@@ -249,17 +249,17 @@ public sealed partial class MainWindow : Window
         {
             RefreshAutoStartToggle();
             app.ShowNotice("设置开机自动启动失败：" + error);
-            try { app.Tray.ShowNotification("观澜Vigil · 开机自启设置失败", error); } catch { }
+            try { app.Tray.ShowNotification("Guanlan Vigil · 开机自启设置失败", error); } catch { }
             return;
         }
         app.Store.Settings.AutoStart = want;
         app.Store.SaveSettings();
         RefreshAutoStartToggle();
         string msg = want
-            ? "已开启开机自启动：登录 Windows 后观澜会自动在系统托盘运行；摄像头/屏幕监控的定时任务到点自动执行（若启用了应用锁，需先解锁一次以加载加密任务）。"
+            ? "已开启开机自启动：登录 Windows 后Guanlan Vigil会自动在系统托盘运行；摄像头/屏幕监控的定时任务到点自动执行（若启用了应用锁，需先解锁一次以加载加密任务）。"
             : "已关闭开机自启动，并移除了当前用户的启动项。";
         app.ShowNotice(msg);
-        try { app.Tray.ShowNotification("观澜Vigil · 开机自启", want ? "已开启开机自启动（登录 Windows 后自动在托盘运行）。" : "已关闭开机自启动。"); } catch { }
+        try { app.Tray.ShowNotification("Guanlan Vigil · 开机自启", want ? "已开启开机自启动（登录 Windows 后自动在托盘运行）。" : "已关闭开机自启动。"); } catch { }
     }
 
     // ---------------- 应用锁覆盖层 ----------------
@@ -335,7 +335,7 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var result = await Windows.Security.Credentials.UI.UserConsentVerifier.RequestVerificationAsync("验证你的身份以解锁 观澜 · Vigil");
+            var result = await Windows.Security.Credentials.UI.UserConsentVerifier.RequestVerificationAsync("验证你的身份以解锁 Guanlan Vigil");
             if (result == Windows.Security.Credentials.UI.UserConsentVerificationResult.Verified)
             {
                 if (SecurityService.UnlockWithWindowsHello(out string error)) ShowLockError("");
@@ -462,6 +462,7 @@ public sealed partial class MainWindow : Window
             "history" => NavHistory,
             "settings" => NavSettings,
             "help" => NavHelp,
+            "changelog" => NavChangelog,
             "about" => NavAbout,
             _ => NavScreen
         };
@@ -498,6 +499,7 @@ public sealed partial class MainWindow : Window
             "history" => typeof(HistoryPage),
             "settings" => typeof(SettingsPage),
             "help" => typeof(HelpPage),
+            "changelog" => typeof(ChangelogPage),
             "about" => typeof(AboutPage),
             _ => typeof(TasksPage)
         };

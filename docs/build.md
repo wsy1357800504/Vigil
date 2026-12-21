@@ -39,7 +39,7 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
 ```
 
 - 完整版与精简版通过 `-p:Edition=Full` / `-p:Edition=Lite` 区分；Lite 会定义 `LITE_EDITION` 编译常量，运行时 `App.IsLiteEdition` 为真。
-- 项目已在 `CopyXamlResourcesToPublish` 目标中把 `Guanlan.pri`、`*.xbf` 等 WinUI 资源自动复制到发布目录，发布目录中应包含 `Guanlan.pri` 与根级及 `UI\` 下的 `.xbf` 文件。
+- 项目已在 `CopyXamlResourcesToPublish` 目标中把 `Guanlan.pri`、`*.xbf` 等 WinUI 资源自动复制到发布目录，发布目录中应包含 `Guanlan.pri` 与根级及 `UI\` 下的 19 个 `.xbf` 文件（新增页面后请确认数量随之增加）。
 - 切换完整版 / 精简版发布前，建议先删除 `obj\x64\Release`、`bin\x64\Release` 与旧发布目录，避免残留文件混淆。
 
 ## 发布目录补充文件
@@ -53,42 +53,61 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
    ```
 
 2. **使用说明**：在发布目录放入 `使用说明.txt`（UTF-8，可带 BOM）。
-3. 发布目录约 615 个文件：包含 .NET 8 与 Windows App SDK 自包含运行时、OpenCV 原生库、模型与资源。
+3. 发布目录约 623 个文件：包含 .NET 8 与 Windows App SDK 自包含运行时、OpenCV 原生库、模型与资源，以及 `Guanlan.pri`、19 个 `.xbf`（根级与 `UI\` 下，含 `WelcomeWindow.xbf` 与 `ChangelogPage.xbf`）。
 
 ## 制作安装程序（Inno Setup）
 
-安装包由 Inno Setup 6 脚本生成，关键配置如下：
+安装包由 Inno Setup 6.7 脚本生成，采用品牌化向导界面（`WizardStyle=modern dynamic windows11 includetitlebar`，浅色 / 深色自适应）：
+
+- 自绘欢迎页（`CreateCustomPage(wpWelcome, ...)`）：品牌横幅图、双列功能亮点与 GPL-3.0 仓库说明；
+- 专属侧栏插画（`WizardImageFile`）、浅色 / 深色背景插画（`WizardBackImageFile` / `WizardBackImageFileDynamicDark`）与应用图标；
+- `[Messages]` 中文化安装完成页文案，仍保留「选择目标位置」页（`DisableDirPage=no`）。
+
+关键配置如下（完整脚本见发行版内的 `Guanlan_eng.iss`）：
 
 ```ini
-#define MyAppName "观澜 · Vigil"
-#define MyAppVersion "dv1.0.1-insider1.0"
+#define MyAppName "Guanlan Vigil"
+#define MyAppVersion "dv1.2.0"
+#define MyAppPublisher "Vigil Dev Team"
 #define MyAppExeName "Guanlan.exe"
 
 [Setup]
+AppId={{<每个版本独立的 GUID>}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-; AppId 使用固定的 GUID 常量，升级安装时可正确识别同一应用
-DefaultDirName=F:\观澜 dv1.0.1
+AppVerName={#MyAppName} {#MyAppVersion}
+VersionInfoVersion=1.2.0.0
+DefaultDirName=F:\GuanlanVigil dv1.2.0
+; 每个版本使用独立 AppId，不读取旧版安装目录，避免覆盖旧版本
 DisableDirPage=no
-UsePreviousAppDir=yes
+UsePreviousAppDir=no
 PrivilegesRequired=lowest
-OutputBaseFilename=GuanlanVigil_Setup_{#MyAppVersion}
+OutputBaseFilename=GuanlanVigil_Setup_dv1.2.0
+WizardStyle=modern dynamic windows11 includetitlebar
+DisableWelcomePage=yes
+Compression=lzma2/max
+SolidCompression=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 
 [Files]
-Source: "publish\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
+Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ```
 
-- 安装包文件名使用英文（`GuanlanVigil_Setup_dv1.0.1-insider1.0.exe`），默认目录 `F:\观澜 dv1.0.1`，与旧版 dv1.0.0 并存不覆盖。
-- 静默安装可用参数：`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="目标目录"`。
-- 便携精简版压缩包：在 `publish_lite` 的上级目录执行 `7z a -tzip -mx=5 -mmt=on GuanlanVigil_PortableLite_dv1.0.1-insider1.0.zip GuanlanVigil_PortableLite`。
+- 安装包文件名使用英文（`GuanlanVigil_Setup_dv1.2.0.exe`），默认目录 `F:\GuanlanVigil dv1.2.0`，可在向导中自选路径。
+- 静默安装可用参数：`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="目标目录" /TASKS="desktopicon"`。
+- 便携精简版压缩包：把 `publish_lite` 复制为 `GuanlanVigil_PortableLite` 文件夹后，在上级目录执行 `7z a -tzip -mx=5 -mmt=on GuanlanVigil_PortableLite_dv1.2.0.zip GuanlanVigil_PortableLite`。
+- 发布到 GitHub Releases 时，同时上传安装包、便携精简版压缩包与 `SHA256SUMS.txt`（SHA-256 校验值）。
 
 ## 测试
 
 仓库历史开发过程中使用了独立的控制台测试工程验证以下内容（位于开发者本地，不随仓库发布）：
 
+- 安全与加密回归测试（密码 / 恢复密钥 / TOTP / 加密容器 / 证据包等 91 项用例）；
 - 行为检测：10 类行为的中文标签映射、各类行为触发用例、RTSP 地址 URL 编码与密码隐藏、ISAPI 时间解析与 IPv4 校验；
-- 实时引擎：真实海康摄像头 RTSP 拉流、预览帧输出、NT 时间源读取、非阻塞停止；
-- 安全与加密、摄像头多任务与多时段、低照度增强等回归用例。
+- 实时引擎：真实海康摄像头 RTSP 拉流、H.265 预览帧输出、NT 时间源读取、非阻塞停止；
+- 界面：初始设置向导各步骤与主题切换、更新日志页与「工程版」标签、二级窗口与对话框深浅色一致性、关于页链接、品牌化安装向导界面；
+- 摄像头多任务与多时段、低照度增强、打包产物（`.pri`、`.xbf`）完整性等检查。
 
 ## 关于开发者密钥
 

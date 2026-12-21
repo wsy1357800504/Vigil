@@ -6,14 +6,14 @@ title: 架构概览
 
 # 架构概览
 
-观澜 · Vigil 是一个单进程 WinUI 3 桌面应用（.NET 8，x64 自包含），所有处理都在本机完成。本文概览模块划分、数据流、性能设计与扩展点。
+Guanlan Vigil 是一个单进程 WinUI 3 桌面应用（.NET 8，x64 自包含），所有处理都在本机完成。本文概览模块划分、数据流、性能设计、界面主题与扩展点。
 
 ## 目录与模块
 
 ```text
 Guanlan/
-├─ App.xaml.cs                 应用入口：全局状态、Store、LiveEngine、报警记录、快捷键、安全流程
-├─ MainWindow.xaml(.cs)        主窗口、导航（屏幕监控/摄像头监控/实时检测/报警信息/事件历史/偏好设置/帮助/关于）
+├─ App.xaml / App.xaml.cs      应用入口：全局状态、Store、LiveEngine、报警记录、快捷键、安全流程、主题外观与初始设置触发
+├─ MainWindow.xaml(.cs)        主窗口、导航（屏幕监控/摄像头监控/实时检测/报警信息/事件历史/偏好设置/使用说明/更新日志/关于）与标题栏全局开关
 ├─ Models/Models.cs            数据模型：BehaviorFlags/BehaviorUtil、MonitorTask、CameraTask、LiveTask、
 │                               TriggerEvent、AlarmRecord、AppSettings 等
 ├─ Core/
@@ -30,13 +30,22 @@ Guanlan/
 │  ├─ Hikvision.cs             海康 ISAPI 只读校时（HikvisionClient）与网段扫描（NetworkScanner）
 │  ├─ SecurityService.cs       应用锁、密码/恢复密钥/TOTP 验证、受管文件与清理
 │  ├─ VaultCrypto.cs / SecureFiles.cs / Totp.cs / DeveloperKey.cs
+│  ├─ ProjectInfo.cs           项目链接、GPL-3.0 开源信息、当前版本亮点与全部历史更新日志数据（ChangelogEntry）
 │  ├─ EvidenceExporter.cs      证据包导出
 │  └─ AutoStart.cs             开机自启
 ├─ Native/                     Win32：屏幕捕获（ScreenCapture）、区域选择器（RegionSelector）、托盘（TrayIcon）
 └─ UI/                         各页面（TasksPage/CameraPage/LivePage/AlarmPage/HistoryPage/SettingsPage/
-                               HelpPage/AboutPage/FloatingWindow）与编辑对话框（TaskEditorDialog、
+                               HelpPage/ChangelogPage/AboutPage、WelcomeWindow 初始设置向导、FloatingWindow、
+                               LivePreviewWindow 独立实时预览窗口）与编辑对话框（TaskEditorDialog、
                                CameraTaskEditorDialog、LiveTaskEditorDialog、LiveScanDialog、BehaviorPanel 等）
 ```
+
+### 界面主题与入口流程
+
+- **主题**：`AppSettings.ThemeMode` 默认 `"Dark"`（旧数据中的 `"System"` 或无效值读取时统一迁移为深色），仅主动选择 `"Light"` 时使用浅色。`App.PreferredTheme` 给出 `ElementTheme`；`MainWindow.RootGrid.RequestedTheme`、`FloatingWindow.Root`、`WelcomeWindow.Root` 与 `LivePreviewWindow._root` 均显式设置主题并同步原生标题栏 / 边框（DWM 深色属性）。
+- **对话框主题**：`ContentDialog` 位于独立弹出层，不会自动继承主窗口元素的主题。全部对话框统一通过 `Ui.ShowThemedAsync()` 显示：补齐 `XamlRoot`、设置 `RequestedTheme = Ui.DialogTheme`，并在 `Opened` 时把弹出层中 WinUI 默认的浅色遮罩 Rectangle 替换为半透明黑色（30%）。`Ui.SetLight()` 原地修改调色板画刷颜色，已打开的实时预览窗口持有的画刷引用会同步刷新。
+- **初始设置**：`App.MaybeShowWelcome()` 在首次使用（`OnboardingCompleted=false`）时显示 6 步完整向导，版本变化时只显示「更新亮点」页，向导显示期间隐藏主窗口，关闭后再显示；`ProjectInfo.CurrentHighlights` 提供当前版本亮点，`ProjectInfo.Changelog` 同时驱动「更新日志」页（当前版本以「当前版本」徽标显示，历史工程版 / 内测版通过 `Tag` 显示标签）。
+- **主题切换**：主窗口主题变化后 `App.ApplyAppearance(reloadPage: true)` 重建当前页面（代码侧画刷与 `ThemeResource` 一致刷新），并同步悬浮窗 / 实时预览窗口与系统托盘外观。
 
 ## 三类监控引擎
 
@@ -50,21 +59,23 @@ Guanlan/
 
 ### 实时检测工作线程（LiveTaskWorker）
 
-1. 通过 OpenCV `VideoCapture` + FFmpeg 后端打开 RTSP（可配置 TCP / UDP），失败时进入重试 / 离线提醒流程。
-2. 每帧依次进行：原始帧读取 → 工作帧缩放（≤ 480×360）→ 人员 AI 推理（受限流控制，约 0.42 秒间隔）→ 行为分析 → 遮挡 / 离线判定 → 水印绘制（时间 + NT/LT）→ 预览输出（≤ 360×240，约 0.28 秒间隔）→ 录像环形缓冲 / 编码 → 触发处理（截图 / 短视频 / 历史 / 报警）。
+1. 通过 OpenCV `VideoCapture` + FFmpeg 后端打开 RTSP（可配置 TCP / UDP），失败时进入重试 / 离线提醒流程；**独立高优先级读帧线程**以摄像头帧率持续读空流并只保留最新一帧，处理线程等待新帧后再处理，避免 AI 推理或写盘期间缓冲堆积造成丢帧、花屏与延迟。读帧与处理全链路复用帧缓冲，减少大对象 GC 停顿。
+2. 每帧依次进行：原始帧读取（校验并丢弃解码灰屏 / 绿色坏帧，连续损坏时自动重连获取新关键帧，连接初期丢弃前 2 帧不稳定半帧）→ 工作帧缩放（≤ 480×360）→ 预警判定（**人员进入识别**：只要检测区域出现人员即触发；**智能动作识别**：人员 AI 推理 + 行为分析）→ 遮挡 / 离线判定 → 水印绘制（时间 + NT/LT）→ 预览输出（≤ 360×240，约 0.28 秒间隔）→ 录像环形缓冲 / 编码 → 触发处理（截图 / 短视频 / 历史 / 报警记录可选）。
 3. 时间源协程：每 25 秒（LT）或 60 秒（NT）调用 `HikvisionClient.QueryDeviceTimeAsync` 只读校时，成功后记录本地时间偏移并标记 `NT`，失败回退 `LT`。
+4. OpenCV 并行线程数限制为 2–4 线程；实时预览处理帧率上限约 20 帧/秒，预览位图采用双缓冲（`PreviewImageBinder`），每帧写入后台位图后再切换 `Image.Source`，避免撕裂 / 花屏。
+5. 实时预览的检测区域（ROI）与预警模式 / 预警选项（提示音、系统通知、写入报警信息）可在独立预览窗口（`LivePreviewWindow`）中直接调整并保存到任务；截图 / 录像 / 预录帧叠加黄色 ROI 区域框。
 
 ### 行为识别流水线（BehaviorAnalyzer）
 
 - 输入：工作帧 BGR、人物框列表（归一化坐标）、启用类别位掩码、灵敏度、滞留秒数、警戒线百分比、时间戳。
-- 步骤：更新已有轨迹（位置 / 速度 / 宽高比 / 底部位置 / 首次出现时间）→ 未匹配的框新建轨迹 → 根据最近帧关联 IoU 与运动距离（按帧间隔自适应）→ 在各轨迹与轨迹对上评估 10 类规则 → 输出 `BehaviorHit` 列表。
+- 步骤：更新已有轨迹（位置 / 速度 / 宽高比 / 底部位置 / 首次出现时间）→ 未匹配的框新建轨迹 → 根据最近帧关联 IoU 与运动距离（按帧间隔自适应）→ 在各轨迹与轨迹对上评估 10 类规则（过滤过小 / 异常框，进入需连续 3 次稳定检出，跌倒 / 奔跑 / 打架 / 翻越 / 攀爬 / 聚集 / 抛掷均要求多帧与时间窗口持续成立）→ 输出 `BehaviorHit` 列表。
 - 「抛掷物品」所需帧差小目标仅在启用该类别时计算并保留上一帧灰度图，降低多任务 CPU 占用。
 - 屏幕、摄像头、实时检测三个引擎共用同一 `BehaviorAnalyzer` 实现，行为类别与标签统一由 `BehaviorFlags` / `BehaviorUtil` 定义。
 
 ## 性能设计要点
 
 - **全局推理限流**：`LiveTaskWorker.AiGate` 为全局信号量，并发数 `max(1, min(2, CPU 逻辑核数/2))`，多任务同时运行时不会瞬间占满 CPU。
-- **预览降频与位图复用**：工作线程约每 280 ms 生成一帧 360×240 预览；界面使用 `WriteableBitmap` 仅在收到新帧对象时写入并 `Invalidate`，避免重复拷贝同一帧。
+- **预览降频与双缓冲位图**：工作线程约每 280 ms 生成一帧 360×240 预览；界面使用双缓冲 `WriteableBitmap`，每帧写入后台缓冲后切换显示，避免重复拷贝同一帧及原地改写导致的花屏 / 撕裂。
 - **界面刷新合并**：`LivePage` 将短时间内的多次状态事件合并为一次卡片重建；签名未变化时只更新工具栏与预览。
 - **非阻塞停止**：`LiveEngine.Stop/StopAll/Start` 将旧 worker 的释放放到线程池，界面调用立即返回；退出时最多等待约 3.5 秒。
 - **录像降载**：实时检测录像分辨率上限 960×540、约 10 fps；屏幕视频 640 长边、5 fps；摄像头视频 960 长边、10 fps。

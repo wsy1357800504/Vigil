@@ -302,7 +302,7 @@ public sealed partial class TasksPage : Page
     {
         var app = App.Instance;
         var dialog = new TaskEditorDialog(task) { XamlRoot = XamlRoot };
-        var result = await dialog.ShowAsync();
+        var result = await dialog.ShowThemedAsync();
         if (result != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         var updated = dialog.ResultTask;
         bool wasActive = IsActive(task);
@@ -332,7 +332,7 @@ public sealed partial class TasksPage : Page
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close
         };
-        var res = await dialog.ShowAsync();
+        var res = await dialog.ShowThemedAsync();
         if (res == ContentDialogResult.None) return;
         if (IsActive(task)) app.Engine.Stop();
         app.Store.DeleteTask(task.Id, res == ContentDialogResult.Primary);
@@ -345,7 +345,7 @@ public sealed partial class TasksPage : Page
     {
         var app = App.Instance;
         var dialog = new TaskEditorDialog(null) { XamlRoot = XamlRoot };
-        var result = await dialog.ShowAsync();
+        var result = await dialog.ShowThemedAsync();
         if (result != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         app.Store.AddOrUpdateTask(dialog.ResultTask);
         app.ShowNotice($"任务「{dialog.ResultTask.Name}」已创建，点击「开始」即可开始监控。");
@@ -551,7 +551,7 @@ public sealed partial class TasksPage : Page
         };
         dialog.Resources["ContentDialogMaxWidth"] = 840.0;
         dialog.Resources["ContentDialogMinWidth"] = 700.0;
-        await dialog.ShowAsync();
+        await dialog.ShowThemedAsync();
         try
         {
             playerElement?.MediaPlayer?.Pause();

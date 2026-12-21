@@ -105,7 +105,7 @@ public static class RegionSelector
             G.UnregisterClassW(ClassName, hInst);
             NativeMethods.RegisterClassExW(ref wc);
 
-            _hwnd = NativeMethods.CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, ClassName, "观澜 - " + _titlePrefix,
+            _hwnd = NativeMethods.CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, ClassName, "Guanlan Vigil - " + _titlePrefix,
                 WS_POPUP | WS_VISIBLE, _vx, _vy, _vw, _vh, IntPtr.Zero, IntPtr.Zero, hInst, IntPtr.Zero);
             if (_hwnd == IntPtr.Zero) return null;
 

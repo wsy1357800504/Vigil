@@ -12,9 +12,9 @@ namespace Guanlan;
 public partial class App : Application
 {
     public static App Instance { get; private set; } = null!;
-    public const string BrandName = "观澜 · Vigil";
-    public const string VersionLabel = "dv1.0.1-insider1.0";
-    public const string DeveloperName = "Vigil 开发组";
+    public const string BrandName = "Guanlan Vigil";
+    public const string VersionLabel = "dv1.2.0";
+    public const string DeveloperName = "Vigil Dev Team";
     public const string Tagline = "屏幕与摄像头智能监控";
 
 
@@ -61,6 +61,8 @@ public partial class App : Application
     public App()
     {
         Instance = this;
+        // 限制 OpenCV 并行线程数：AI 推理 / 图像处理不再占满全部 CPU 核心，给实时预览渲染与 RTSP 读帧留出余量，避免界面卡顿与掉帧
+        try { OpenCvSharp.Cv2.SetNumThreads(Math.Clamp(Environment.ProcessorCount / 2, 2, 4)); } catch { }
         InitializeComponent();
         UnhandledException += (_, e) =>
         {
@@ -92,7 +94,7 @@ public partial class App : Application
             {
                 if (Tray == null || !Tray.IsIconVisible) return;
                 if (SecurityService.PrivacyModeWhenLocked && !SecurityService.IsUnlocked) return;
-                Tray.ShowNotification("观澜Vigil · 安全提醒", $"解锁失败（{method}）。如非本人操作，请注意电脑安全；失败记录已写入 数据\\security_alerts.log。");
+                Tray.ShowNotification("Guanlan Vigil · 安全提醒", $"解锁失败（{method}）。如非本人操作，请注意电脑安全；失败记录已写入 数据\\security_alerts.log。");
             });
             SecurityService.StateChanged += () => UIEnqueue(() => { SettingsUiChanged?.Invoke(); MainWindow?.RefreshLockUiTexts(); });
         }
@@ -139,7 +141,10 @@ public partial class App : Application
         bool minimized = cmdArgs.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase)) || Store.Current.Settings.StartMinimized;
         if (!minimized)
         {
-            MainWindow.ShowWindow(true);
+            // 需要显示初始设置 / 更新亮点时先不显示主窗口，只显示向导窗口；向导完成、跳过或关闭后再显示主窗口
+            bool pendingWelcome = !_vaultReloadNeeded && ShouldShowWelcome(out _);
+            if (!pendingWelcome) MainWindow.ShowWindow(true);
+            if (!_vaultReloadNeeded && pendingWelcome) MaybeShowWelcome();
         }
 
         if (!IsLiteEdition)
@@ -185,13 +190,14 @@ public partial class App : Application
             string warning = SecurityService.ConsumeUnlockWarning();
             if (!string.IsNullOrEmpty(warning))
             {
-                try { Tray?.ShowNotification("观澜Vigil · 解锁成功", warning); } catch { }
+                try { Tray?.ShowNotification("Guanlan Vigil · 解锁成功", warning); } catch { }
             }
             string migratedKey = SecurityService.ConsumeMigratedRecoveryKey();
             if (!string.IsNullOrEmpty(migratedKey))
             {
                 try { _ = MainWindow?.ShowRecoveryKeyOnceAsync(migratedKey, true); } catch { }
             }
+            MaybeShowWelcome();
         });
     }
 
@@ -221,10 +227,10 @@ public partial class App : Application
     {
         get
         {
+            // 默认深色主题；只有用户主动切换为浅色时才使用浅色
             string mode = Store.Current.Settings.ThemeMode;
             if (string.Equals(mode, "Light", StringComparison.OrdinalIgnoreCase)) return ElementTheme.Light;
-            if (string.Equals(mode, "Dark", StringComparison.OrdinalIgnoreCase)) return ElementTheme.Dark;
-            return ElementTheme.Default;
+            return ElementTheme.Dark;
         }
     }
 
@@ -286,7 +292,7 @@ public partial class App : Application
             ShowNotice(enabled
                 ? "已开启全局通知：开机自启、触发提醒、安全提醒等会正常弹出托盘通知气泡。"
                 : "已关闭全局通知：不再弹出任何托盘通知气泡（包括开机自启提示、触发提醒、安全提醒等）；监控、截图录像与任务提示音不受影响。可在主窗口右上角或偏好设置中重新开启。");
-            try { if (enabled) Tray?.ShowNotification("观澜Vigil · 全局通知", "已重新开启全局通知。"); } catch { }
+            try { if (enabled) Tray?.ShowNotification("Guanlan Vigil · 全局通知", "已重新开启全局通知。"); } catch { }
         }
         try { SettingsUiChanged?.Invoke(); } catch { }
     }
@@ -385,7 +391,7 @@ public partial class App : Application
         if (!CameraEngine.CanStart(task, out string reason))
         {
             ShowNotice("⚠ " + reason);
-            try { Tray?.ShowNotification("观澜Vigil · 摄像头任务无法启动", reason); } catch { }
+            try { Tray?.ShowNotification("Guanlan Vigil · 摄像头任务无法启动", reason); } catch { }
             return;
         }
         try { if (Engine.State != EngineState.Stopped) Engine.Stop(); } catch { }
@@ -553,6 +559,81 @@ public partial class App : Application
         if (MainWindow == null) return;
         MainWindow.ShowWindow(true);
         _mainShown = true;
+        MaybeShowWelcome();
+    }
+
+    // ---------------- 首次启动欢迎向导 / 版本更新亮点 ----------------
+
+    private WelcomeWindow? _welcomeWindow;
+
+    /// <summary>当前是否需要展示初始设置 / 更新亮点（未解锁、正在退出时不展示）</summary>
+    private bool ShouldShowWelcome(out bool updateMode)
+    {
+        updateMode = false;
+        try
+        {
+            if (IsExiting || MainWindow == null) return false;
+            if (!IsLiteEdition && SecurityService.IsEnabled && !SecurityService.IsUnlocked) return false;
+            var s = Store.Current.Settings;
+            bool first = !s.OnboardingCompleted;
+            bool versionChanged = !string.Equals(s.LastWelcomeVersion ?? "", VersionLabel, StringComparison.Ordinal);
+            if (!first && !versionChanged) return false;
+            updateMode = !first;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 首次启动或版本更新后展示初始设置窗口：
+    /// 首次使用（OnboardingCompleted=false）展示完整配置向导；之后每个新版本首次启动只展示「更新亮点」页；
+    /// forceFull=true 时强制重新打开完整配置向导（「关于」页的「重新打开欢迎页」按钮）。
+    /// 展示期间隐藏主窗口，向导结束 / 跳过 / 关闭后再显示主窗口。
+    /// </summary>
+    public void MaybeShowWelcome(bool forceFull = false)
+    {
+        try
+        {
+            if (IsExiting || MainWindow == null) return;
+            if (!IsLiteEdition && SecurityService.IsEnabled && !SecurityService.IsUnlocked) return;
+            var s = Store.Current.Settings;
+            bool first = !s.OnboardingCompleted;
+            bool versionChanged = !string.Equals(s.LastWelcomeVersion ?? "", VersionLabel, StringComparison.Ordinal);
+            if (!first && !versionChanged && !forceFull) return;
+            if (_welcomeWindow != null)
+            {
+                try { _welcomeWindow.Activate(); } catch { }
+                return;
+            }
+            // 任何情况下向导显示期间都隐藏主窗口（包括解锁后弹出、开机自启后从托盘打开等场景）
+            if (MainWindow.IsShown)
+            {
+                MainWindow.HideWindow();
+                _mainShown = false;
+            }
+            bool updateMode = !first && !forceFull;
+            var win = new WelcomeWindow(updateMode);
+            _welcomeWindow = win;
+            win.Closed += (_, _) =>
+            {
+                _welcomeWindow = null;
+                // 向导完成、跳过或直接关闭后，显示主窗口（若向导内已通过快速入口显示并跳转则不会重复显示）
+                try
+                {
+                    if (IsExiting || MainWindow == null || MainWindow.IsShown) return;
+                    if (!IsLiteEdition && SecurityService.IsEnabled && !SecurityService.IsUnlocked) return;
+                    MainWindow.ShowWindow(true);
+                    _mainShown = true;
+                }
+                catch { }
+            };
+            win.Activate();
+        }
+        catch (Exception ex)
+        {
+            try { ShowNotice("打开欢迎页失败：" + ex.Message); } catch { }
+            try { if (MainWindow != null && !MainWindow.IsShown) { MainWindow.ShowWindow(true); _mainShown = true; } } catch { }
+        }
     }
 
     public void HideMainWindow()
@@ -699,12 +780,12 @@ public partial class App : Application
             }
             int camCount = kind == "camera" ? CameraEngine.RunningCount : 0;
             string nameSuffix = camCount > 1 ? $" 等 {camCount} 个任务" : "";
-            Tray.UpdateTip($"观澜 · Vigil - {(state == EngineState.Paused ? "已暂停" : "正在监控")}：{name}{nameSuffix}");
+            Tray.UpdateTip($"Guanlan Vigil - {(state == EngineState.Paused ? "已暂停" : "正在监控")}：{name}{nameSuffix}");
         }
         else
         {
             _lastStartedTaskKey = "";
-            Tray.UpdateTip("观澜 · Vigil - 屏幕与摄像头智能监控（空闲）");
+            Tray.UpdateTip("Guanlan Vigil - 屏幕与摄像头智能监控（空闲）");
         }
         Floating.UpdateStateUi();
         EngineStateUiChanged?.Invoke();
@@ -713,7 +794,7 @@ public partial class App : Application
     private void OnEngineTriggered(MonitorTask task, TriggerEvent ev)
     {
         if (SecurityService.IsEnabled && !SecurityService.IsUnlocked && SecurityService.PrivacyModeWhenLocked) return;
-        RecordAlarm("screen", task.Id, task.Name, ev);
+        if (task.AlarmRecordEnabled) RecordAlarm("screen", task.Id, task.Name, ev);
         if (task.SoundEnabled)
         {
             try { NativeMethods.MessageBeep(NativeMethods.MB_ICONEXCLAMATION); } catch { }
@@ -722,7 +803,7 @@ public partial class App : Application
         {
             if (ev.CaptureMode == "画面监测提醒")
             {
-                Tray.ShowNotification($"观澜Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Note}");
+                Tray.ShowNotification($"Guanlan Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Note}");
             }
             else
             {
@@ -732,7 +813,7 @@ public partial class App : Application
                 if (!string.IsNullOrEmpty(ev.Video)) parts.Add(ev.CaptureMode.Contains("全屏") ? "全屏短视频" : "短视频");
                 string what = parts.Count > 0 ? "已保存 " + string.Join("、", parts) : $"已记录时间 {ev.Time:HH:mm:ss}";
                 if (ev.TimeOverlay) what += "（时间条已合并到画面顶部）";
-                Tray.ShowNotification($"观澜Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Reason}，{what}");
+                Tray.ShowNotification($"Guanlan Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Reason}，{what}");
             }
         }
         UIEnqueue(() =>
@@ -745,7 +826,7 @@ public partial class App : Application
     private void OnCameraTriggered(CameraTask task, TriggerEvent ev)
     {
         if (SecurityService.IsEnabled && !SecurityService.IsUnlocked && SecurityService.PrivacyModeWhenLocked) return;
-        RecordAlarm("camera", task.Id, task.Name, ev);
+        if (task.AlarmRecordEnabled) RecordAlarm("camera", task.Id, task.Name, ev);
         if (task.SoundEnabled)
         {
             try { NativeMethods.MessageBeep(NativeMethods.MB_ICONEXCLAMATION); } catch { }
@@ -754,7 +835,7 @@ public partial class App : Application
         {
             if (ev.CaptureMode == "摄像头监测提醒")
             {
-                Tray.ShowNotification($"观澜Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Note}");
+                Tray.ShowNotification($"Guanlan Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Note}");
             }
             else
             {
@@ -762,7 +843,7 @@ public partial class App : Application
                 if (ev.Files.Count > 0) parts.Add($"{ev.Files.Count} 张摄像头截图");
                 if (!string.IsNullOrEmpty(ev.Video)) parts.Add("短视频");
                 string what = parts.Count > 0 ? "已保存 " + string.Join("、", parts) : "已记录";
-                Tray.ShowNotification($"观澜Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Reason}，{what}（系统时间水印）");
+                Tray.ShowNotification($"Guanlan Vigil · {task.Name}", $"{ev.Time:HH:mm:ss} {ev.Reason}，{what}（系统时间水印）");
             }
         }
         UIEnqueue(() =>
@@ -775,7 +856,7 @@ public partial class App : Application
     private void OnLiveTriggered(LiveTask task, TriggerEvent ev)
     {
         if (SecurityService.IsEnabled && !SecurityService.IsUnlocked && SecurityService.PrivacyModeWhenLocked) return;
-        RecordAlarm("live", task.Id, task.Name, ev, ev.Behavior == "" && ev.Reason.Contains("发现人员") ? "Person" : null);
+        if (task.AlarmRecordEnabled) RecordAlarm("live", task.Id, task.Name, ev, ev.Behavior == "" && ev.Reason.Contains("发现人员") ? "Person" : null);
         if (task.SoundEnabled)
         {
             try { NativeMethods.MessageBeep(NativeMethods.MB_ICONEXCLAMATION); } catch { }
@@ -784,7 +865,7 @@ public partial class App : Application
         {
             string tag = string.IsNullOrEmpty(ev.BehaviorLabel) ? "" : $"【{ev.BehaviorLabel}】";
             if (ev.CaptureMode == "实时检测提醒")
-                Tray.ShowNotification($"观澜Vigil · {task.Name}（实时检测）", $"{ev.Time:HH:mm:ss} {ev.Reason}");
+                Tray.ShowNotification($"Guanlan Vigil · {task.Name}（实时检测）", $"{ev.Time:HH:mm:ss} {ev.Reason}");
             else
             {
                 var parts = new List<string>();
@@ -792,7 +873,7 @@ public partial class App : Application
                 if (!string.IsNullOrEmpty(ev.Video)) parts.Add("短视频");
                 string what = parts.Count > 0 ? "已保存 " + string.Join("、", parts) : "已记录";
                 string ts = string.IsNullOrEmpty(ev.TimeSource) ? "" : $"（时间源 {ev.TimeSource}）";
-                Tray.ShowNotification($"观澜Vigil · {task.Name}（实时检测）", $"{ev.Time:HH:mm:ss} {tag}{ev.Reason}，{what}{ts}");
+                Tray.ShowNotification($"Guanlan Vigil · {task.Name}（实时检测）", $"{ev.Time:HH:mm:ss} {tag}{ev.Reason}，{what}{ts}");
             }
         }
         UIEnqueue(() => EngineStateUiChanged?.Invoke());

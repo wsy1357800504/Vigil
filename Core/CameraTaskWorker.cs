@@ -53,6 +53,7 @@ public sealed class CameraTaskWorker : IDisposable
     private DateTime _ignoreUntil = DateTime.MinValue;
     private BehaviorAnalyzer? _behavior;
     private List<DetectionBox> _behaviorWorkBoxes = new();
+    private int _entryHits; // 人员进入识别：连续检出人员的次数
 
     // 录像状态机
     private bool _recording;
@@ -277,6 +278,7 @@ public sealed class CameraTaskWorker : IDisposable
         _motion.Reset();
         _behavior?.Reset();
         _behaviorWorkBoxes = new List<DetectionBox>();
+        _entryHits = 0;
         lock (_gate) { _pendingSoundAt = DateTime.MinValue; _pendingSoundLevel = 0; }
         if (task.SoundCheckEnabled)
         {
@@ -326,6 +328,7 @@ public sealed class CameraTaskWorker : IDisposable
         _sil?.Dispose(); _sil = null;
         _behavior?.Dispose(); _behavior = null;
         _behaviorWorkBoxes = new List<DetectionBox>();
+        _entryHits = 0;
         _maskAll?.Dispose(); _maskAll = null;
         _motion.Reset();
         _ring.Clear();
@@ -354,6 +357,7 @@ public sealed class CameraTaskWorker : IDisposable
         _motion.Reset();
         _behavior?.Reset();
         _behaviorWorkBoxes = new List<DetectionBox>();
+        _entryHits = 0;
         _analyzersPrimed = false;
         _ring.Clear();
         _lastBoxes = new List<DetectionBox>();
@@ -516,8 +520,9 @@ public sealed class CameraTaskWorker : IDisposable
             {
                 if (task.BehaviorEnabled)
                 {
-                    // 行为检测：始终使用离线 AI 人物框 + 多目标行为规则（移动侦测模式下也会运行人物识别）
-                    bool run = !hasPrev || stats.IsMotion || (now - _lastAiAt).TotalMilliseconds > 260 || _behaviorWorkBoxes.Count == 0;
+                    bool entryMode = BehaviorModes.IsIntrusion(task.BehaviorMode);
+                    // 行为 / 进入识别：始终使用离线 AI 人物框（移动侦测模式下也会运行人物识别）
+                    bool run = !hasPrev || stats.IsMotion || (now - _lastAiAt).TotalMilliseconds > (entryMode ? 500 : 260) || _behaviorWorkBoxes.Count == 0;
                     if (run)
                     {
                         _ai ??= new PersonDetectorAi(_modelPath, _anchorsPath);
@@ -528,14 +533,30 @@ public sealed class CameraTaskWorker : IDisposable
                         _lastBoxes = boxes;
                         _lastBoxesAt = now;
                     }
-                    _behavior ??= new BehaviorAnalyzer();
-                    var hits = _behavior.Process(work, _behaviorWorkBoxes, task.BehaviorFlags, task.BehaviorSensitivity, task.BehaviorDwellSeconds, task.GuardLinePercent, now);
-                    if (!cooldown && !_recording && hits.Count > 0)
+                    if (entryMode)
                     {
-                        var hit = hits.OrderByDescending(h => h.Score).First();
-                        triggerReason = hit.Reason;
-                        triggerScore = hit.Score;
-                        triggerBehavior = hit.Key;
+                        // 人员进入识别：只要画面中出现人员（连续 2 次检出）即触发，不判定具体动作
+                        if (_lastBoxes.Count > 0) _entryHits++; else _entryHits = 0;
+                        if (!cooldown && !_recording && _entryHits >= 2)
+                        {
+                            triggerReason = "摄像头检测到人员进入";
+                            triggerScore = _lastBoxes.Max(b => b.Score);
+                            triggerBehavior = "Enter";
+                            _entryHits = 0;
+                        }
+                    }
+                    else
+                    {
+                        _entryHits = 0;
+                        _behavior ??= new BehaviorAnalyzer();
+                        var hits = _behavior.Process(work, _behaviorWorkBoxes, task.BehaviorFlags, task.BehaviorSensitivity, task.BehaviorDwellSeconds, task.GuardLinePercent, now);
+                        if (!cooldown && !_recording && hits.Count > 0)
+                        {
+                            var hit = hits.OrderByDescending(h => h.Score).First();
+                            triggerReason = hit.Reason;
+                            triggerScore = hit.Score;
+                            triggerBehavior = hit.Key;
+                        }
                     }
                 }
                 else if (task.DetectionMode == CameraDetectionMode.AiPerson)
@@ -842,7 +863,7 @@ public sealed class CameraTaskWorker : IDisposable
             Score = Math.Round(score, 3),
             Note = task.Note,
             Behavior = behavior ?? "",
-            DetectionMode = (task.BehaviorEnabled ? "摄像头 · 行为检测" : task.DetectionMode == CameraDetectionMode.AiPerson ? "摄像头 · AI 人形识别" : "摄像头 · 移动侦测") + (task.SoundCheckEnabled ? " + 声音异常" : ""),
+            DetectionMode = (task.BehaviorEnabled ? (BehaviorModes.IsIntrusion(task.BehaviorMode) ? "摄像头 · 人员进入识别" : "摄像头 · 智能动作识别") : task.DetectionMode == CameraDetectionMode.AiPerson ? "摄像头 · AI 人形识别" : "摄像头 · 移动侦测") + (task.SoundCheckEnabled ? " + 声音异常" : ""),
             CaptureMode = captureDesc
         };
 

@@ -35,6 +35,8 @@
                     <SolidColorBrush x:Key="TitleButtonBorderBrush" Color="#2A3B55" />
                     <SolidColorBrush x:Key="NoticeWarnBgBrush" Color="#1AFBBF24" />
                     <SolidColorBrush x:Key="NoticeWarnTextBrush" Color="#FDE68A" />
+                    <!-- 对话框遮罩层：统一使用半透明黑色（30%），避免大尺寸对话框在深色主题下把主窗口遮成浅灰白色 -->
+                    <SolidColorBrush x:Key="ContentDialogDimmingThemeBrush" Color="#4D000000" />
                 </ResourceDictionary>
                 <!-- 浅色主题 -->
                 <ResourceDictionary x:Key="Light">
@@ -63,6 +65,7 @@
                     <SolidColorBrush x:Key="TitleButtonBorderBrush" Color="#C5D2E3" />
                     <SolidColorBrush x:Key="NoticeWarnBgBrush" Color="#33F59E0B" />
                     <SolidColorBrush x:Key="NoticeWarnTextBrush" Color="#92400E" />
+                    <SolidColorBrush x:Key="ContentDialogDimmingThemeBrush" Color="#4D000000" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <Style x:Key="CardBorderStyle" TargetType="Border">

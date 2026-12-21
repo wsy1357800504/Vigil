@@ -146,6 +146,7 @@
                 <TextBlock Text="提醒与画面异常（仅对本任务生效）" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource TextBodyBrush}" />
                 <ToggleSwitch x:Name="SoundSwitch" Header="触发/提醒时播放提示音" OnContent="开启" OffContent="关闭" />
                 <ToggleSwitch x:Name="NotifySwitch" Header="触发/提醒时显示系统通知（托盘通知气泡）" OnContent="开启" OffContent="关闭" />
+                <ToggleSwitch x:Name="AlarmRecordSwitch" Header="触发/提醒时写入「报警信息」板块（可统一筛选与标记已处理）" OnContent="写入" OffContent="不写入" />
                 <ToggleSwitch x:Name="OcclusionSwitch" Header="画面遮挡 / 摄像头断线提醒" OnContent="开启" OffContent="关闭" Toggled="OcclusionSwitch_Toggled" />
                 <ContentControl x:Name="OcclusionPanel" IsEnabled="True" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False">
                     <StackPanel Spacing="4">

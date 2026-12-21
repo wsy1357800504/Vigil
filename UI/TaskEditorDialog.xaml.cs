@@ -55,6 +55,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
             NoteBox.Text = editing.Note;
             SoundSwitch.IsOn = editing.SoundEnabled;
             NotifySwitch.IsOn = editing.NotificationEnabled;
+            AlarmRecordSwitch.IsOn = editing.AlarmRecordEnabled;
             IgnoreLightSwitch.IsOn = editing.IgnoreLightChanges;
 
             CustomSensSwitch.IsOn = editing.UseCustomSensitivity;
@@ -78,7 +79,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
             FrozenSwitch.IsOn = editing.FrozenCheckEnabled;
             FrozenPanel.IsEnabled = editing.FrozenCheckEnabled;
             FrozenSecondsBox.Value = Math.Clamp(editing.FrozenThresholdSeconds <= 0 ? 30 : editing.FrozenThresholdSeconds, 5, 3600);
-            Behavior.LoadFrom(editing.BehaviorEnabled, editing.BehaviorFlags, editing.BehaviorSensitivity, editing.BehaviorDwellSeconds, editing.GuardLinePercent);
+            Behavior.LoadFrom(editing.BehaviorEnabled, BehaviorModes.Normalize(editing.BehaviorMode), editing.BehaviorFlags, editing.BehaviorSensitivity, editing.BehaviorDwellSeconds, editing.GuardLinePercent);
         }
         else
         {
@@ -87,6 +88,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
             foreach (var b in _dayButtons) b.IsChecked = true;
             SoundSwitch.IsOn = true;
             NotifySwitch.IsOn = true;
+            AlarmRecordSwitch.IsOn = true;
             IgnoreLightSwitch.IsOn = true;
             CustomSensSwitch.IsOn = false;
             CustomSensPanel.IsEnabled = false;
@@ -104,7 +106,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
             FrozenSwitch.IsOn = false;
             FrozenPanel.IsEnabled = false;
             FrozenSecondsBox.Value = 30;
-            Behavior.LoadFrom(false, (int)Guanlan.Models.BehaviorFlags.All, 60, 8, 65);
+            Behavior.LoadFrom(false, BehaviorModes.Intrusion, (int)Guanlan.Models.BehaviorFlags.All, 60, 8, 65);
         }
         UpdateDetectionDesc();
         UpdateRegionText();
@@ -338,7 +340,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
         if (NotifySwitch.IsOn)
         {
             string name = string.IsNullOrWhiteSpace(NameBox.Text) ? "当前任务" : NameBox.Text.Trim();
-            app.Tray.ShowNotification($"观澜 · {name}", "这是一条测试通知：触发监控任务时，会按该任务的「提示音 / 系统通知」开关提醒你。");
+            app.Tray.ShowNotification($"Guanlan Vigil · {name}", "这是一条测试通知：触发监控任务时，会按该任务的「提示音 / 系统通知」开关提醒你。");
         }
         app.ShowNotice(SoundSwitch.IsOn || NotifySwitch.IsOn
             ? "已按当前任务的提醒开关发送测试效果" + (SoundSwitch.IsOn ? "（提示音）" : "") + (NotifySwitch.IsOn ? "（系统通知）" : "") + "。"
@@ -473,6 +475,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
         v.Note = (NoteBox.Text ?? "").Trim();
         v.SoundEnabled = SoundSwitch.IsOn;
         v.NotificationEnabled = NotifySwitch.IsOn;
+        v.AlarmRecordEnabled = AlarmRecordSwitch.IsOn;
         v.IgnoreLightChanges = IgnoreLightSwitch.IsOn;
 
         v.UseCustomSensitivity = CustomSensSwitch.IsOn;
@@ -507,6 +510,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
         v.FrozenCheckEnabled = FrozenSwitch.IsOn;
         v.FrozenThresholdSeconds = ReadNumber(FrozenSecondsBox, 30, 5, 3600);
         v.BehaviorEnabled = Behavior.IsEnabledBehavior;
+        v.BehaviorMode = Behavior.Mode;
         v.BehaviorFlags = Behavior.Flags;
         v.BehaviorSensitivity = Behavior.Sensitivity;
         v.BehaviorDwellSeconds = Behavior.DwellSeconds;

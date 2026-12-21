@@ -269,7 +269,7 @@ public sealed partial class CameraPage : Page
     {
         var app = App.Instance;
         var dialog = new CameraTaskEditorDialog(task) { XamlRoot = XamlRoot };
-        var result = await dialog.ShowAsync();
+        var result = await dialog.ShowThemedAsync();
         if (result != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         var updated = dialog.ResultTask;
         bool wasActive = IsActive(task);
@@ -299,7 +299,7 @@ public sealed partial class CameraPage : Page
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close
         };
-        var res = await dialog.ShowAsync();
+        var res = await dialog.ShowThemedAsync();
         if (res == ContentDialogResult.None) return;
         if (IsActive(task)) app.CameraEngine.Stop(task.Id);
         app.Store.DeleteCameraTask(task.Id, res == ContentDialogResult.Primary);
@@ -312,7 +312,7 @@ public sealed partial class CameraPage : Page
     {
         var app = App.Instance;
         var dialog = new CameraTaskEditorDialog(null) { XamlRoot = XamlRoot };
-        var result = await dialog.ShowAsync();
+        var result = await dialog.ShowThemedAsync();
         if (result != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         app.Store.AddOrUpdateCameraTask(dialog.ResultTask);
         app.ShowNotice($"摄像头任务「{dialog.ResultTask.Name}」已创建，点击「开始」即可开始摄像头监控。");

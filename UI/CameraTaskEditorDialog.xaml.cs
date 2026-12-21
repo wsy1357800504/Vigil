@@ -68,13 +68,14 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             LowLightSlider.Value = Math.Clamp(editing.LowLightStrength <= 0 ? 60 : editing.LowLightStrength, 10, 100);
             LowLightValue.Text = ((int)Math.Round(LowLightSlider.Value)).ToString();
             LowLightSlider.IsEnabled = LowLightModeBox.SelectedIndex != 0;
-            Behavior.LoadFrom(editing.BehaviorEnabled, editing.BehaviorFlags, editing.BehaviorSensitivity, editing.BehaviorDwellSeconds, editing.GuardLinePercent);
+            Behavior.LoadFrom(editing.BehaviorEnabled, BehaviorModes.Normalize(editing.BehaviorMode), editing.BehaviorFlags, editing.BehaviorSensitivity, editing.BehaviorDwellSeconds, editing.GuardLinePercent);
             ScreenshotSwitch.IsOn = editing.RecordScreenshots;
             VideoSwitch.IsOn = editing.RecordVideo;
             VideoSecondsBox.Value = Math.Clamp(editing.VideoSeconds <= 0 ? 6 : editing.VideoSeconds, 1, 30);
             CooldownBox.Value = Math.Clamp(editing.CooldownSeconds, 0, 3600);
             SoundSwitch.IsOn = editing.SoundEnabled;
             NotifySwitch.IsOn = editing.NotificationEnabled;
+            AlarmRecordSwitch.IsOn = editing.AlarmRecordEnabled;
             OcclusionSwitch.IsOn = editing.OcclusionCheckEnabled;
             OcclusionPanel.IsEnabled = editing.OcclusionCheckEnabled;
             OcclusionSecondsBox.Value = Math.Clamp(editing.OcclusionThresholdSeconds < 3 ? 8 : editing.OcclusionThresholdSeconds, 3, 600);
@@ -103,13 +104,14 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             LowLightSlider.Value = 60;
             LowLightValue.Text = "60";
             LowLightSlider.IsEnabled = false;
-            Behavior.LoadFrom(false, (int)Guanlan.Models.BehaviorFlags.All, 60, 8, 65);
+            Behavior.LoadFrom(false, BehaviorModes.Intrusion, (int)Guanlan.Models.BehaviorFlags.All, 60, 8, 65);
             ScreenshotSwitch.IsOn = true;
             VideoSwitch.IsOn = true;
             VideoSecondsBox.Value = 6;
             CooldownBox.Value = 9;
             SoundSwitch.IsOn = true;
             NotifySwitch.IsOn = true;
+            AlarmRecordSwitch.IsOn = true;
             OcclusionSwitch.IsOn = true;
             OcclusionPanel.IsEnabled = true;
             OcclusionSecondsBox.Value = 8;
@@ -274,7 +276,7 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
         if (NotifySwitch.IsOn)
         {
             string name = string.IsNullOrWhiteSpace(NameBox.Text) ? "当前摄像头任务" : NameBox.Text.Trim();
-            app.Tray.ShowNotification($"观澜Vigil · {name}", "这是一条测试通知：摄像头任务触发或画面异常时，会按该任务的「提示音 / 系统通知」开关提醒你。");
+            app.Tray.ShowNotification($"Guanlan Vigil · {name}", "这是一条测试通知：摄像头任务触发或画面异常时，会按该任务的「提示音 / 系统通知」开关提醒你。");
         }
         app.ShowNotice(SoundSwitch.IsOn || NotifySwitch.IsOn
             ? "已按当前摄像头任务的提醒开关发送测试效果" + (SoundSwitch.IsOn ? "（提示音）" : "") + (NotifySwitch.IsOn ? "（系统通知）" : "") + "。"
@@ -502,6 +504,7 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
         };
         v.LowLightStrength = Math.Clamp((int)Math.Round(LowLightSlider.Value), 10, 100);
         v.BehaviorEnabled = Behavior.IsEnabledBehavior;
+        v.BehaviorMode = Behavior.Mode;
         v.BehaviorFlags = Behavior.Flags;
         v.BehaviorSensitivity = Behavior.Sensitivity;
         v.BehaviorDwellSeconds = Behavior.DwellSeconds;
@@ -512,6 +515,7 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
         v.CooldownSeconds = ReadNumber(CooldownBox, 9, 0, 3600);
         v.SoundEnabled = SoundSwitch.IsOn;
         v.NotificationEnabled = NotifySwitch.IsOn;
+        v.AlarmRecordEnabled = AlarmRecordSwitch.IsOn;
         v.OcclusionCheckEnabled = OcclusionSwitch.IsOn;
         v.OcclusionThresholdSeconds = ReadNumber(OcclusionSecondsBox, 8, 3, 600);
         v.ScheduleEnabled = ScheduleSwitch.IsOn;

@@ -121,6 +121,17 @@ public sealed partial class FloatingWindow : Window
                 Root.Background = new SolidColorBrush(light
                     ? Windows.UI.Color.FromArgb(255, 0xF8, 0xFA, 0xFD)
                     : Windows.UI.Color.FromArgb(255, 0x12, 0x1A, 0x2B));
+            // 原生边框 / 标题栏跟随应用主题（避免系统为浅色时深色悬浮窗出现浅色边框）
+            try
+            {
+                IntPtr hwnd = WindowNative.GetWindowHandle(this);
+                int useDark = light ? 0 : 1;
+                if (NativeMethods.DwmSetWindowAttribute(hwnd, 20, ref useDark, sizeof(int)) != 0)
+                    NativeMethods.DwmSetWindowAttribute(hwnd, 19, ref useDark, sizeof(int));
+                int border = light ? 0x00FDFAF8 : 0x0020120B;
+                NativeMethods.DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int));
+            }
+            catch { }
         }
         catch { }
     }

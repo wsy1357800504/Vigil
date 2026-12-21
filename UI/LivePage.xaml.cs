@@ -13,10 +13,9 @@ public sealed partial class LivePage : Page
 {
     private bool _subscribed;
     private string _shownNotice = "";
-    private readonly Dictionary<string, Image> _previewImages = new();
-    private readonly Dictionary<string, WriteableBitmap> _previewBitmaps = new();
-    private readonly Dictionary<string, PreviewFrame> _lastFrames = new();
+    private readonly Dictionary<string, PreviewImageBinder> _previewBinders = new();
     private readonly Dictionary<string, TextBlock> _previewLabels = new();
+    private readonly Dictionary<string, LivePreviewWindow> _previewWindows = new();
     private DispatcherTimer? _timer;
     private DateTime _lastRefresh = DateTime.MinValue;
     private bool _refreshQueued;
@@ -100,6 +99,9 @@ public sealed partial class LivePage : Page
               .Append('|').Append(t.RecordScreenshots ? 1 : 0).Append(t.RecordVideo ? 1 : 0).Append('|').Append(t.VideoSeconds).Append('|').Append(t.CooldownSeconds)
               .Append('|').Append(t.SoundEnabled ? 1 : 0).Append(t.NotificationEnabled ? 1 : 0).Append(t.OcclusionCheckEnabled ? 1 : 0).Append('|').Append(t.OcclusionThresholdSeconds)
               .Append('|').Append(t.BehaviorSensitivity).Append('|').Append(t.GuardLinePercent).Append('|').Append(t.Note)
+              .Append('|').Append(BehaviorModes.Normalize(t.BehaviorMode)).Append('|').Append(t.BehaviorEnabled ? 1 : 0).Append('|').Append(t.DetectPerson ? 1 : 0)
+              .Append('|').Append(t.RegionEnabled ? 1 : 0).Append(',').Append(t.RegionX.ToString("0.####")).Append(',').Append(t.RegionY.ToString("0.####")).Append(',').Append(t.RegionW.ToString("0.####")).Append(',').Append(t.RegionH.ToString("0.####"))
+              .Append('|').Append(t.AlarmRecordEnabled ? 1 : 0)
               .Append('|').Append(st?.ToString() ?? "-").Append('|').Append(engine.TimeSourceOf(t.Id)).Append('|').Append(engine.TriggerCountOf(t.Id))
               .Append('|').Append(latest?.Id ?? "").Append('|').Append(app.Store.CountLiveEventsForTask(t.Id)).Append('\n');
         }
@@ -146,9 +148,7 @@ public sealed partial class LivePage : Page
         var app = App.Instance;
         var tasks = app.Store.SnapshotLiveTasks();
         _selectedIds.RemoveWhere(id => tasks.All(t => t.Id != id));
-        _previewImages.Clear();
-        _previewBitmaps.Clear();
-        _lastFrames.Clear();
+        _previewBinders.Clear();
         _previewLabels.Clear();
         LiveList.Children.Clear();
         EmptyState.Visibility = tasks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -270,7 +270,7 @@ public sealed partial class LivePage : Page
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close
         };
-        var res = await dialog.ShowAsync();
+        var res = await dialog.ShowThemedAsync();
         if (res == ContentDialogResult.None) return;
         bool removeFiles = res == ContentDialogResult.Primary;
         foreach (var t in targets)
@@ -301,19 +301,19 @@ public sealed partial class LivePage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        // 实时预览缩略图（运行中显示实时画面，停止时显示占位）
+        // 实时预览缩略图（16:9 横屏，运行中显示实时画面，停止时显示占位）
         var previewBtn = new Button
         {
             Padding = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0), Width = 176, Height = 100, VerticalAlignment = VerticalAlignment.Top,
+            BorderThickness = new Thickness(0), Width = 176, Height = 99, VerticalAlignment = VerticalAlignment.Top,
             HorizontalAlignment = HorizontalAlignment.Left
         };
-        var previewGrid = new Grid { Width = 176, Height = 100, Background = Ui.Brush(8, 13, 24), CornerRadius = new CornerRadius(6) };
+        var previewGrid = new Grid { Width = 176, Height = 99, Background = Ui.Brush(8, 13, 24), CornerRadius = new CornerRadius(6) };
         if (active)
         {
-            var img = new Image { Width = 176, Height = 100, Stretch = Stretch.UniformToFill };
+            var img = new Image { Width = 176, Height = 99, Stretch = Stretch.Uniform };
             previewGrid.Children.Add(img);
-            _previewImages[task.Id] = img;
+            _previewBinders[task.Id] = new PreviewImageBinder(img);
             var badge = new Border
             {
                 VerticalAlignment = VerticalAlignment.Bottom, Background = Ui.Brush(8, 13, 24, 190),
@@ -381,11 +381,28 @@ public sealed partial class LivePage : Page
             titleRow.Children.Add(srcChip);
         }
         info.Children.Add(titleRow);
-        info.Children.Add(Txt($"海康摄像头：{task.Ip}:{task.RtspPort}  ·  通道 {task.Channel}  ·  账号 {task.UserName}  ·  {(task.UseTcp ? "TCP" : "UDP")}", 12.5, Ui.Soft));
-        info.Children.Add(Txt($"检测：{task.DescribeDetection()}" + (task.BehaviorEnabled ? $"  ·  行为灵敏度 {Math.Clamp(task.BehaviorSensitivity, 0, 100)} / 警戒线 {Math.Clamp(task.GuardLinePercent, 5, 95)}%" : ""), 12.5, Ui.Soft));
+        var netRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        netRow.Children.Add(Txt($"IP {task.Ip}:{task.RtspPort}", 12.5, Ui.Soft));
+        var streamBox = BuildStreamSelector(task, ch => SwitchStream(task, ch));
+        ToolTipService.SetToolTip(streamBox, "切换主码流（101，高清）与子码流（102，流畅）；运行中切换会自动按新码流重新连接");
+        netRow.Children.Add(streamBox);
+        netRow.Children.Add(Txt($"· {task.UserName} · {(task.UseTcp ? "TCP" : "UDP")}", 12.5, Ui.Soft));
+        info.Children.Add(netRow);
+        string modeText;
+        if (task.BehaviorEnabled)
+        {
+            modeText = BehaviorModes.IsIntrusion(task.BehaviorMode)
+                ? $"人员进入识别（灵敏度 {Math.Clamp(task.BehaviorSensitivity, 0, 100)}，进入区域即触发）"
+                : $"智能动作识别（灵敏度 {Math.Clamp(task.BehaviorSensitivity, 0, 100)}，{BehaviorUtil.Summary(task.BehaviorFlags)}，警戒线 {Math.Clamp(task.GuardLinePercent, 5, 95)}%）";
+        }
+        else modeText = task.DetectPerson ? $"普通人员检测（灵敏度 {Math.Clamp(task.Sensitivity, 0, 100)}）" : "未启用检测";
+        var warnLine = Txt($"预警：{modeText}", 12.5, Ui.Soft);
+        ToolTipService.SetToolTip(warnLine, "在实时预览窗口中可切换预警模式、框选检测区域与设置预警选项（提示音 / 系统通知 / 写入报警信息 / 更多预警设置）");
+        info.Children.Add(warnLine);
+        info.Children.Add(Txt($"检测区域：{task.DescribeRegion()}" + (task.HasRegion ? "（只对框选区域内生效）" : "（可在实时预览中点击「框选区域」圈定）"), 12, Ui.Muted));
         info.Children.Add(Txt($"记录：{(task.RecordScreenshots ? "截图" : "")}{(task.RecordScreenshots && task.RecordVideo ? " + " : "")}{(task.RecordVideo ? task.VideoSeconds + " 秒短视频" : "")}  ·  冷却 {task.CooldownSeconds}s  ·  水印 NT/LT", 12, Ui.Muted));
         string latestText = latest != null ? $"最近触发 {latest.Time:MM-dd HH:mm:ss}（{latest.Reason}）" : "尚未触发";
-        info.Children.Add(Txt($"提醒：提示音{(task.SoundEnabled ? "开" : "关")}  ·  通知{(task.NotificationEnabled ? "开" : "关")}  ·  遮挡/离线提醒{(task.OcclusionCheckEnabled ? $"开({Math.Max(3, task.OcclusionThresholdSeconds)}s)" : "关")}  ·  {latestText}  ·  共 {eventCount} 条记录", 12, Ui.Muted));
+        info.Children.Add(Txt($"提醒：提示音{(task.SoundEnabled ? "开" : "关")}  ·  通知{(task.NotificationEnabled ? "开" : "关")}  ·  报警记录{(task.AlarmRecordEnabled ? "开" : "关")}  ·  遮挡/离线提醒{(task.OcclusionCheckEnabled ? $"开({Math.Max(3, task.OcclusionThresholdSeconds)}s)" : "关")}  ·  {latestText}  ·  共 {eventCount} 条记录", 12, Ui.Muted));
         if (active)
         {
             var status = engine.StatusOf(task.Id);
@@ -476,40 +493,18 @@ public sealed partial class LivePage : Page
 
     private bool IsActive(LiveTask task) => App.Instance.LiveEngine.StateOf(task.Id).HasValue;
 
-    private static WriteableBitmap ToBitmap(PreviewFrame pf)
-    {
-        var wb = new WriteableBitmap(pf.Width, pf.Height);
-        using var s = wb.PixelBuffer.AsStream();
-        s.Write(pf.Bgra, 0, Math.Min(pf.Bgra.Length, pf.Width * pf.Height * 4));
-        wb.Invalidate();
-        return wb;
-    }
-
     private void UpdateLivePreviews()
     {
         var engine = App.Instance?.LiveEngine;
         if (engine == null) return;
-        foreach (var kv in _previewImages)
+        foreach (var kv in _previewBinders)
         {
             try
             {
                 var pf = engine.LatestPreviewOf(kv.Key);
                 if (pf == null || pf.Bgra.Length == 0) continue;
-                // 预览帧未更新时跳过位图写入（避免每 150ms 重复拷贝/上传同一帧造成界面卡顿）
-                if (_lastFrames.TryGetValue(kv.Key, out var prevFrame) && ReferenceEquals(prevFrame, pf)) continue;
-                _lastFrames[kv.Key] = pf;
-                if (!_previewBitmaps.TryGetValue(kv.Key, out var wb) || wb.PixelWidth != pf.Width || wb.PixelHeight != pf.Height)
-                {
-                    wb = ToBitmap(pf);
-                    _previewBitmaps[kv.Key] = wb;
-                    kv.Value.Source = wb;
-                }
-                else
-                {
-                    using var s = wb.PixelBuffer.AsStream();
-                    s.Write(pf.Bgra, 0, Math.Min(pf.Bgra.Length, pf.Width * pf.Height * 4));
-                    wb.Invalidate();
-                }
+                // 双缓冲写入：未更新的帧直接跳过；新帧写入后台位图后再切换显示，避免花屏/撕裂
+                kv.Value.Update(pf);
                 var boxes = pf.Boxes.Count > 0 ? $" · 检测到 {pf.Boxes.Count} 人/目标" : "";
                 if (_previewLabels.TryGetValue(kv.Key, out var lbl))
                     lbl.Text = $"{engine.TimeSourceOf(kv.Key)} {DateTime.Now:HH:mm:ss}{boxes}";
@@ -518,62 +513,174 @@ public sealed partial class LivePage : Page
         }
     }
 
-    private async System.Threading.Tasks.Task ShowLivePreviewAsync(LiveTask task)
+    private static ComboBox BuildStreamSelector(LiveTask task, Action<string> onChanged)
+    {
+        var box = new ComboBox
+        {
+            FontSize = 11.5, MinHeight = 26, Padding = new Thickness(6, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center,
+            MinWidth = 0, Width = 108, CornerRadius = new CornerRadius(4)
+        };
+        string ch = (task.Channel ?? "").Trim();
+        if (ch.Length == 0) ch = "102";
+        int sel = 0;
+        if (ch != "101" && ch != "102")
+        {
+            box.Items.Add(new ComboBoxItem { Content = $"通道 {ch}", Tag = ch });
+        }
+        box.Items.Add(new ComboBoxItem { Content = "子码流 102", Tag = "102" });
+        box.Items.Add(new ComboBoxItem { Content = "主码流 101", Tag = "101" });
+        for (int i = 0; i < box.Items.Count; i++)
+        {
+            if ((box.Items[i] as ComboBoxItem)?.Tag as string == ch) { sel = i; break; }
+        }
+        box.SelectedIndex = sel;
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is ComboBoxItem ci && ci.Tag is string c && c != ch) onChanged(c);
+        };
+        return box;
+    }
+
+    /// <summary>对指定任务应用配置修改：保存到本地存储；需要时按新配置重新连接实时流（保留暂停状态）。返回更新后的任务。</summary>
+    private LiveTask? ApplyLiveTaskChange(string taskId, Action<LiveTask> mutate, bool reconnect, string notice)
     {
         var app = App.Instance;
-        var img = new Image { Width = 760, Height = 428, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
-        var info = new TextBlock { FontSize = 12, Foreground = Ui.Soft, TextWrapping = TextWrapping.Wrap };
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(new Border { Background = Ui.Brush(8, 13, 24), CornerRadius = new CornerRadius(6), Child = img, HorizontalAlignment = HorizontalAlignment.Center });
-        panel.Children.Add(info);
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
-        WriteableBitmap? previewWb = null;
-        PreviewFrame? lastFrame = null;
-        var dlg = new ContentDialog
+        if (app?.Store == null || app.LiveEngine == null) return null;
+        var cur = app.Store.FindLiveTask(taskId);
+        if (cur == null) return null;
+        var updated = cur.Clone();
+        mutate(updated);
+        var prevState = app.LiveEngine.StateOf(taskId);
+        app.Store.AddOrUpdateLiveTask(updated);
+        if (reconnect && prevState.HasValue)
         {
-            XamlRoot = XamlRoot, Title = $"实时预览 · {task.Name}（{task.Ip}:{task.RtspPort} 通道 {task.Channel}）",
-            Content = panel, CloseButtonText = "关闭", DefaultButton = ContentDialogButton.Close
-        };
-        timer.Tick += (_, _) =>
+            app.LiveEngine.Start(updated);
+            if (prevState == EngineState.Paused) app.LiveEngine.Pause(updated.Id);
+        }
+        if (!string.IsNullOrEmpty(notice)) app.ShowNotice(notice);
+        return updated;
+    }
+
+    /// <summary>切换任务码流（主码流 101 / 子码流 102）：保存到任务；若任务正在运行则按新码流重新连接（保留暂停状态）。</summary>
+    private LiveTask SwitchStream(LiveTask task, string channel)
+    {
+        var app = App.Instance;
+        string ch = (channel ?? "").Trim();
+        string label = ch == "101" ? "主码流 101（高清）" : ch == "102" ? "子码流 102（流畅）" : $"通道 {ch}";
+        bool active = app.LiveEngine.StateOf(task.Id).HasValue;
+        var updated = ApplyLiveTaskChange(task.Id, t => t.Channel = ch, true,
+            active ? $"任务「{task.Name}」已切换到{label}，正在按新码流重新连接实时流…" : $"任务「{task.Name}」已切换到{label}，下次开始时生效。");
+        return updated ?? task;
+    }
+
+    /// <summary>切换预警模式：smart=智能动作识别（判定所选危险动作）；intrusion=人员进入识别（有人进入检测区域即触发）。</summary>
+    private LiveTask? SetMode(string taskId, string mode)
+    {
+        string norm = BehaviorModes.Normalize(mode);
+        string label = norm == BehaviorModes.Intrusion ? "人员进入识别" : "智能动作识别";
+        string desc = norm == BehaviorModes.Intrusion
+            ? "只要有人进入检测区域（黄色框）即触发预警，不判定具体动作，误报更少。"
+            : "按已勾选的危险动作判定触发，可在「更多预警设置…」中调整动作类别、灵敏度、滞留秒数与警戒线。";
+        return ApplyLiveTaskChange(taskId, t =>
         {
-            try
+            t.BehaviorEnabled = true;
+            t.BehaviorMode = norm;
+            if (norm == BehaviorModes.Smart && (t.BehaviorFlags & (int)BehaviorFlags.All) == 0) t.BehaviorFlags = (int)BehaviorFlags.All;
+        }, true, $"预警模式已切换为「{label}」：{desc}" + "正在按新配置重新连接实时流…");
+    }
+
+    /// <summary>设置实时检测的框选检测区域（归一化坐标 0..1）；w/h ≤ 0 表示清除区域（检测全画面）。</summary>
+    private LiveTask? SetRegion(string taskId, double x, double y, double w, double h)
+    {
+        var app = App.Instance;
+        bool active = app.LiveEngine.StateOf(taskId).HasValue;
+        if (w <= 0 || h <= 0)
+        {
+            return ApplyLiveTaskChange(taskId, t => { t.RegionEnabled = false; t.RegionX = t.RegionY = t.RegionW = t.RegionH = 0; }, true,
+                "已清除检测区域，恢复为检测整个画面" + (active ? "，正在重新连接实时流…" : "。"));
+        }
+        x = Math.Clamp(x, 0, 1); y = Math.Clamp(y, 0, 1);
+        w = Math.Clamp(w, 0.02, 1 - x); h = Math.Clamp(h, 0.02, 1 - y);
+        if (w < 0.02 || h < 0.02) return null;
+        return ApplyLiveTaskChange(taskId, t => { t.RegionEnabled = true; t.RegionX = x; t.RegionY = y; t.RegionW = w; t.RegionH = h; }, true,
+            $"已框选检测区域（左 {x * 100:0}% 上 {y * 100:0}% · {w * 100:0}%×{h * 100:0}%）：只对黄色框内的人员进行识别与预警" + (active ? "，正在重新连接实时流…" : "。"));
+    }
+
+    /// <summary>预览窗口快速切换预警选项（提示音 / 系统通知 / 写入报警信息）。</summary>
+    private LiveTask? SetAlertOptions(string taskId, bool sound, bool notify, bool alarmRecord)
+    {
+        var app = App.Instance;
+        bool active = app.LiveEngine.StateOf(taskId).HasValue;
+        return ApplyLiveTaskChange(taskId, t => { t.SoundEnabled = sound; t.NotificationEnabled = notify; t.AlarmRecordEnabled = alarmRecord; }, false, "");
+    }
+
+    /// <summary>从预览窗口打开完整任务编辑对话框（预警模式、动作类别、灵敏度、警戒线、提示音、通知、截图、录像、冷却、遮挡提醒等）。</summary>
+    private async System.Threading.Tasks.Task<LiveTask?> EditTaskFromPreviewAsync(string taskId)
+    {
+        var app = App.Instance;
+        var cur = app.Store.FindLiveTask(taskId);
+        if (cur == null) return null;
+        var dialog = new LiveTaskEditorDialog(cur.Clone()) { XamlRoot = XamlRoot };
+        try { app.MainWindow?.Activate(); } catch { }
+        if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary || dialog.ResultTask == null) return null;
+        var updated = dialog.ResultTask;
+        bool wasActive = app.LiveEngine.StateOf(taskId).HasValue;
+        app.Store.AddOrUpdateLiveTask(updated);
+        if (!string.Equals(updated.Name, cur.Name, StringComparison.Ordinal))
+            app.Store.RenameLiveTaskInHistory(cur.Id, updated.Name);
+        if (wasActive) app.LiveEngine.Start(updated);
+        app.ShowNotice(wasActive
+            ? $"实时检测任务「{updated.Name}」的预警设置已保存，并已按新配置重新连接。"
+            : $"实时检测任务「{updated.Name}」的预警设置已保存。");
+        return updated;
+    }
+
+    private System.Threading.Tasks.Task ShowLivePreviewAsync(LiveTask task)
+    {
+        if (_previewWindows.TryGetValue(task.Id, out var existing))
+        {
+            try { existing.Activate(); } catch { }
+            return System.Threading.Tasks.Task.CompletedTask;
+        }
+        LivePreviewWindow? winRef = null;
+        var callbacks = new LivePreviewCallbacks
+        {
+            SwitchStream = ch => SwitchStream(task, ch),
+            SetMode = mode => SetMode(task.Id, mode),
+            SetRegion = (x, y, w, h) => SetRegion(task.Id, x, y, w, h),
+            SetAlertOptions = (sound, notify, alarm) => SetAlertOptions(task.Id, sound, notify, alarm),
+            EditTask = async () =>
             {
-                var pf = app.LiveEngine.LatestPreviewOf(task.Id);
-                if (pf != null && pf.Bgra.Length > 0)
+                try { return await EditTaskFromPreviewAsync(task.Id); }
+                finally
                 {
-                    if (!ReferenceEquals(pf, lastFrame))
-                    {
-                        lastFrame = pf;
-                        if (previewWb == null || previewWb.PixelWidth != pf.Width || previewWb.PixelHeight != pf.Height)
-                        {
-                            previewWb = ToBitmap(pf);
-                            img.Source = previewWb;
-                        }
-                        else
-                        {
-                            using var s = previewWb.PixelBuffer.AsStream();
-                            s.Write(pf.Bgra, 0, Math.Min(pf.Bgra.Length, pf.Width * pf.Height * 4));
-                            previewWb.Invalidate();
-                        }
-                    }
-                    var st = app.LiveEngine.StateOf(task.Id);
-                    string status = st == null ? "已停止" : (st == EngineState.Paused ? "已暂停" : "实时检测中");
-                    string ts = app.LiveEngine.TimeSourceOf(task.Id);
-                    info.Text = $"{status} · 时间源 {(ts == "NT" ? "NT（网络/设备时间）" : "LT（电脑时间）")} · 右上角水印同步显示 · 检测框 {pf.Boxes.Count} 个 · {app.LiveEngine.StatusOf(task.Id)}";
+                    // 编辑对话框关闭后把预览窗口重新激活到前台
+                    try { winRef?.Activate(); } catch { }
                 }
             }
-            catch { }
         };
-        dlg.Opened += (_, _) => timer.Start();
-        dlg.Closed += (_, _) => timer.Stop();
-        try { await dlg.ShowAsync(); } finally { timer.Stop(); }
+        LivePreviewWindow win;
+        try
+        {
+            win = new LivePreviewWindow(task, callbacks);
+            winRef = win;
+        }
+        catch (Exception ex)
+        {
+            App.Instance?.ShowNotice("打开实时预览窗口失败：" + ex.Message);
+            return System.Threading.Tasks.Task.CompletedTask;
+        }
+        _previewWindows[task.Id] = win;
+        win.Closed += (_, _) => { _previewWindows.Remove(task.Id); };
+        try { win.Activate(); } catch { }
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 
     private async System.Threading.Tasks.Task EditTaskAsync(LiveTask task)
     {
         var app = App.Instance;
         var dialog = new LiveTaskEditorDialog(task) { XamlRoot = XamlRoot };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || dialog.ResultTask == null) return;
+        if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         var updated = dialog.ResultTask;
         bool wasActive = IsActive(task);
         app.Store.AddOrUpdateLiveTask(updated);
@@ -602,7 +709,7 @@ public sealed partial class LivePage : Page
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close
         };
-        var res = await dialog.ShowAsync();
+        var res = await dialog.ShowThemedAsync();
         if (res == ContentDialogResult.None) return;
         if (IsActive(task)) app.LiveEngine.Stop(task.Id);
         app.Store.DeleteLiveTask(task.Id, res == ContentDialogResult.Primary);
@@ -615,7 +722,7 @@ public sealed partial class LivePage : Page
     {
         var app = App.Instance;
         var dialog = new LiveTaskEditorDialog(null) { XamlRoot = XamlRoot };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || dialog.ResultTask == null) return;
+        if (await dialog.ShowThemedAsync() != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         app.Store.AddOrUpdateLiveTask(dialog.ResultTask);
         app.ShowNotice($"实时检测任务「{dialog.ResultTask.Name}」已创建，点击「开始」即可连接海康摄像头查看实时画面并开始人员/行为检测。");
     }
@@ -623,6 +730,6 @@ public sealed partial class LivePage : Page
     private async void ScanButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new LiveScanDialog { XamlRoot = XamlRoot };
-        await dialog.ShowAsync();
+        await dialog.ShowThemedAsync();
     }
 }

@@ -234,7 +234,8 @@ public sealed class Store
                 if (string.IsNullOrWhiteSpace(a.Source)) a.Source = "screen";
             }
             Settings.Sensitivity = Math.Clamp(Settings.Sensitivity, 0, 100);
-            if (Settings.ThemeMode != "Light" && Settings.ThemeMode != "Dark" && Settings.ThemeMode != "System") Settings.ThemeMode = "System";
+            // 默认深色：旧版本默认值 "System" 或任何无效值统一迁移为 "Dark"，只有用户主动选择过浅色才保留 "Light"
+        if (Settings.ThemeMode != "Light") Settings.ThemeMode = "Dark";
             Settings.KeepDays = Math.Clamp(Settings.KeepDays, 1, 3650);
             Settings.MaxFilesPerTask = Math.Clamp(Settings.MaxFilesPerTask, 5, 100000);
             Settings.HotkeyStop ??= new HotkeyConfig(HotkeyUtil.ModControl | HotkeyUtil.ModAlt, 0x53);

@@ -27,7 +27,8 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
             PassBox.Password = editing.Password ?? "";
             TcpSwitch.IsOn = editing.UseTcp;
             DetectPersonSwitch.IsOn = editing.DetectPerson;
-            Behavior.LoadFrom(editing.BehaviorEnabled, editing.BehaviorFlags, editing.BehaviorSensitivity, editing.BehaviorDwellSeconds, editing.GuardLinePercent);
+            Behavior.LoadFrom(editing.BehaviorEnabled, BehaviorModes.Normalize(editing.BehaviorMode), editing.BehaviorFlags, editing.BehaviorSensitivity, editing.BehaviorDwellSeconds, editing.GuardLinePercent);
+            AlarmRecordSwitch.IsOn = editing.AlarmRecordEnabled;
             SensSlider.Value = Math.Clamp(editing.Sensitivity <= 0 ? 60 : editing.Sensitivity, 0, 100);
             SensValue.Text = ((int)Math.Round(SensSlider.Value)).ToString();
             ScreenshotSwitch.IsOn = editing.RecordScreenshots;
@@ -46,7 +47,8 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
             if (!string.IsNullOrWhiteSpace(presetIp)) IpBox.Text = presetIp;
             if (!string.IsNullOrWhiteSpace(presetUser)) UserBox.Text = presetUser;
             if (!string.IsNullOrWhiteSpace(presetPassword)) PassBox.Password = presetPassword;
-            Behavior.LoadFrom(true, (int)BehaviorFlags.All, 60, 8, 65);
+            // 新建任务默认使用「人员进入识别」（稳定、误报少）；需要判定翻越等危险动作时改选「智能动作识别」并勾选类别
+            Behavior.LoadFrom(true, BehaviorModes.Intrusion, (int)BehaviorFlags.All, 60, 8, 65);
         }
         VideoSecondsBox.IsEnabled = VideoSwitch.IsOn;
     }
@@ -78,7 +80,7 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
         if (channel.Any(c => !char.IsDigit(c))) { Fail("通道号应为数字，例如 101（主码流）或 102（子码流）。", args); return; }
         string user = (UserBox.Text ?? "").Trim();
         if (user.Length == 0) { Fail("请输入摄像头账号。", args); return; }
-        if (!DetectPersonSwitch.IsOn && !Behavior.IsEnabledBehavior) { Fail("请至少开启「人员检测」或「人员行为检测」其中一项。", args); return; }
+        if (!DetectPersonSwitch.IsOn && !Behavior.IsEnabledBehavior) { Fail("请至少开启「人员检测预警」（智能动作识别 / 人员进入识别）或「普通人员检测」其中一项。", args); return; }
         string bErr = Behavior.Validate();
         if (bErr.Length > 0) { Fail(bErr, args); return; }
         if (!ScreenshotSwitch.IsOn && !VideoSwitch.IsOn) { Fail("请至少开启「保存触发截图」或「录制触发短视频」中的一项。", args); return; }
@@ -100,6 +102,7 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
         v.UseTcp = TcpSwitch.IsOn;
         v.DetectPerson = DetectPersonSwitch.IsOn;
         v.BehaviorEnabled = Behavior.IsEnabledBehavior;
+        v.BehaviorMode = Behavior.Mode;
         v.BehaviorFlags = Behavior.Flags;
         v.BehaviorSensitivity = Behavior.Sensitivity;
         v.BehaviorDwellSeconds = Behavior.DwellSeconds;
@@ -111,6 +114,7 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
         v.CooldownSeconds = ReadNumber(CooldownBox, 9, 0, 3600);
         v.SoundEnabled = SoundSwitch.IsOn;
         v.NotificationEnabled = NotifySwitch.IsOn;
+        v.AlarmRecordEnabled = AlarmRecordSwitch.IsOn;
         v.OcclusionCheckEnabled = OcclusionSwitch.IsOn;
         v.OcclusionThresholdSeconds = ReadNumber(OcclusionSecondsBox, 8, 3, 600);
         v.Note = (NoteBox.Text ?? "").Trim();

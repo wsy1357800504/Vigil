@@ -240,6 +240,31 @@ public static class BehaviorUtil
     }
 }
 
+/// <summary>
+/// 人员检测预警模式：
+/// smart = 智能动作识别（选择需要预警的危险动作，如翻越、打架、跌倒等）；
+/// intrusion = 人员进入识别（只要有人进入检测区域就触发，不判定具体动作）。
+/// </summary>
+public static class BehaviorModes
+{
+    public const string Smart = "smart";
+    public const string Intrusion = "intrusion";
+
+    public static string Normalize(string? mode) =>
+        string.Equals((mode ?? "").Trim(), Intrusion, StringComparison.OrdinalIgnoreCase) ? Intrusion : Smart;
+
+    public static bool IsIntrusion(string? mode) => Normalize(mode) == Intrusion;
+
+    public static string Label(string? mode) => IsIntrusion(mode) ? "人员进入识别" : "智能动作识别";
+
+    public static string Describe(string? mode)
+    {
+        return IsIntrusion(mode)
+            ? "人员进入识别（只要有人进入检测区域即触发）"
+            : "智能动作识别（判定所选危险动作）";
+    }
+}
+
 public sealed class MonitorTask
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..10];
@@ -311,11 +336,15 @@ public sealed class MonitorTask
 
     /// <summary>人员行为检测（打架/翻越/抛掷/进入等）：开启后在检测画面上运行离线 AI 人物识别 + 行为规则</summary>
     public bool BehaviorEnabled { get; set; }
+    /// <summary>预警模式：smart=智能动作识别（判定所选动作类别）；intrusion=人员进入识别（有人进入检测区域即触发）</summary>
+    public string BehaviorMode { get; set; } = BehaviorModes.Smart;
     public int BehaviorFlags { get; set; } = (int)Guanlan.Models.BehaviorFlags.All;
     public int BehaviorSensitivity { get; set; } = 60;
     public int BehaviorDwellSeconds { get; set; } = 8;
     /// <summary>警戒线位置（占画面高度百分比，用于翻越/越界/攀爬判断）</summary>
     public int GuardLinePercent { get; set; } = 65;
+    /// <summary>是否把触发记录写入「报警信息」板块</summary>
+    public bool AlarmRecordEnabled { get; set; } = true;
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
@@ -372,8 +401,8 @@ public sealed class AppSettings
 {
     public int Sensitivity { get; set; } = 60;
 
-    /// <summary>主题模式："System"（跟随系统）/ "Light" / "Dark"</summary>
-    public string ThemeMode { get; set; } = "System";
+    /// <summary>主题模式：默认 "Dark"（深色）/ "Light"（浅色）；旧版本保存的 "System" 读取时统一迁移为深色</summary>
+    public string ThemeMode { get; set; } = "Dark";
     /// <summary>是否启用 WinUI 3 亚克力（Acrylic）透明模糊背景；默认开启，可关闭</summary>
     public bool AcrylicEnabled { get; set; } = true;
     /// <summary>全局通知关闭：静音全部托盘通知气泡（包括开机自启提示、触发提醒、安全提醒等）</summary>
@@ -397,6 +426,11 @@ public sealed class AppSettings
     /// <summary>上次运行的监控分区："screen" 或 "camera"</summary>
     public string LastMonitorKind { get; set; } = "screen";
     public DateTime LastCleanupAt { get; set; } = DateTime.MinValue;
+
+    /// <summary>首次启动配置向导（完整欢迎页）是否已完成</summary>
+    public bool OnboardingCompleted { get; set; }
+    /// <summary>已展示过欢迎页 / 更新亮点页的版本号（App.VersionLabel）：版本变化后首次启动展示本版更新亮点</summary>
+    public string LastWelcomeVersion { get; set; } = "";
 }
 
 public enum CameraDetectionMode
@@ -508,10 +542,14 @@ public sealed class CameraTask
 
     /// <summary>人员行为检测（打架/翻越/抛掷/进入等）</summary>
     public bool BehaviorEnabled { get; set; }
+    /// <summary>预警模式：smart=智能动作识别（判定所选动作类别）；intrusion=人员进入识别（有人进入画面即触发）</summary>
+    public string BehaviorMode { get; set; } = BehaviorModes.Smart;
     public int BehaviorFlags { get; set; } = (int)Guanlan.Models.BehaviorFlags.All;
     public int BehaviorSensitivity { get; set; } = 60;
     public int BehaviorDwellSeconds { get; set; } = 8;
     public int GuardLinePercent { get; set; } = 65;
+    /// <summary>是否把触发记录写入「报警信息」板块</summary>
+    public bool AlarmRecordEnabled { get; set; } = true;
 
     public bool RecordScreenshots { get; set; } = true;
     public bool RecordVideo { get; set; } = true;
@@ -594,10 +632,12 @@ public sealed class LiveTask
     public string Channel { get; set; } = "102";
     public bool UseTcp { get; set; } = true;
 
-    /// <summary>人员检测（进入/出现即触发）</summary>
+    /// <summary>人员检测（出现即触发；未开启行为预警时的普通人员检测）</summary>
     public bool DetectPerson { get; set; } = true;
-    /// <summary>人员行为检测（打架/翻越/抛掷等）</summary>
+    /// <summary>人员/行为预警（预警模式由 BehaviorMode 决定）</summary>
     public bool BehaviorEnabled { get; set; } = true;
+    /// <summary>预警模式：smart=智能动作识别（可勾选翻越/打架/跌倒等危险动作）；intrusion=人员进入识别（只要有人进入检测区域即触发）</summary>
+    public string BehaviorMode { get; set; } = BehaviorModes.Smart;
     public int BehaviorFlags { get; set; } = (int)Guanlan.Models.BehaviorFlags.All;
     public int BehaviorSensitivity { get; set; } = 60;
     public int BehaviorDwellSeconds { get; set; } = 8;
@@ -605,12 +645,25 @@ public sealed class LiveTask
     public int Sensitivity { get; set; } = 60;
     public bool IgnoreLightChanges { get; set; } = true;
 
+    /// <summary>框选检测区域（归一化坐标 0..1，相对完整画面；为空时检测整个画面）</summary>
+    public bool RegionEnabled { get; set; }
+    public double RegionX { get; set; }
+    public double RegionY { get; set; }
+    public double RegionW { get; set; }
+    public double RegionH { get; set; }
+    public bool HasRegion => RegionEnabled && RegionW > 0.01 && RegionH > 0.01;
+    public string DescribeRegion() => HasRegion
+        ? $"区域 左 {RegionX * 100:0}% 上 {RegionY * 100:0}% 宽 {RegionW * 100:0}% 高 {RegionH * 100:0}%"
+        : "全画面";
+
     public bool RecordScreenshots { get; set; } = true;
     public bool RecordVideo { get; set; } = true;
     public int VideoSeconds { get; set; } = 6;
     public int CooldownSeconds { get; set; } = 9;
     public bool SoundEnabled { get; set; } = true;
     public bool NotificationEnabled { get; set; } = true;
+    /// <summary>是否把触发记录写入「报警信息」板块</summary>
+    public bool AlarmRecordEnabled { get; set; } = true;
 
     public bool OcclusionCheckEnabled { get; set; } = true;
     public int OcclusionThresholdSeconds { get; set; } = 8;
@@ -643,8 +696,13 @@ public sealed class LiveTask
     public string DescribeDetection()
     {
         var parts = new List<string>();
-        if (DetectPerson) parts.Add("人员检测");
-        if (BehaviorEnabled) parts.Add("行为检测（" + BehaviorUtil.Summary(BehaviorFlags) + "）");
+        if (BehaviorEnabled)
+        {
+            if (BehaviorModes.IsIntrusion(BehaviorMode)) parts.Add("人员进入识别（进入区域即触发）");
+            else parts.Add("智能动作识别（" + BehaviorUtil.Summary(BehaviorFlags) + "）");
+        }
+        else if (DetectPerson) parts.Add("人员检测（发现人员即触发）");
+        if (HasRegion) parts.Add("限定检测区域");
         return parts.Count == 0 ? "未启用检测" : string.Join(" + ", parts);
     }
 

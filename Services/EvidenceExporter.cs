@@ -20,7 +20,7 @@ public static class EvidenceExporter
 {
     public static string ExportDir => AppPaths.ExportDir;
 
-    public static ExportResult Export(IReadOnlyList<TriggerEvent> events, string label, string zipPrefix = "观澜证据包")
+    public static ExportResult Export(IReadOnlyList<TriggerEvent> events, string label, string zipPrefix = "Guanlan Vigil证据包")
     {
         Directory.CreateDirectory(ExportDir);
         string safeLabel = AppPaths.SafeName(string.IsNullOrWhiteSpace(label) ? "全部任务" : label);
@@ -156,8 +156,8 @@ public static class EvidenceExporter
         var readme = zip.CreateEntry("导出说明.txt", CompressionLevel.Optimal);
         using (var sw = new StreamWriter(readme.Open(), new UTF8Encoding(true)))
         {
-            sw.Write("观澜证据包\r\n====================\r\n" +
-                     "本压缩包由观澜导出，包含事件清单.csv以及对应的截图、时间条图片和短视频文件。\r\n" +
+            sw.Write("Guanlan Vigil证据包\r\n====================\r\n" +
+                     "本压缩包由Guanlan Vigil导出，包含事件清单.csv以及对应的截图、时间条图片和短视频文件。\r\n" +
                      "CSV 文件使用 UTF-8（带 BOM）编码，可直接用 Excel 打开。\r\n" +
                      "文件按“截图\\任务名\\文件名”和“录像\\任务名\\文件名”存放。\r\n" +
                      "说明：设置了时间区域的任务，时间条已直接合并到截图/视频画面中；仅“仅记录触发时间”且未录像时才会出现单独的时间区域截图。\r\n" +

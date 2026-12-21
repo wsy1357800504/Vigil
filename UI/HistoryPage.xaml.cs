@@ -225,7 +225,7 @@ public sealed partial class HistoryPage : Page
         else
             label = live ? (store.FindLiveTask(_selectedFilterId)?.Name ?? "实时检测任务")
                 : camera ? (store.FindCameraTask(_selectedFilterId)?.Name ?? "摄像头任务") : (store.FindTask(_selectedFilterId)?.Name ?? "任务");
-        string prefix = live ? "实时检测证据包" : camera ? "摄像头证据包" : "观澜证据包";
+        string prefix = live ? "实时检测证据包" : camera ? "摄像头证据包" : "Guanlan Vigil证据包";
 
         bool encrypted = false;
         string? passphrase = null;
@@ -262,7 +262,7 @@ public sealed partial class HistoryPage : Page
                 }
                 else { encrypted = false; passphrase = null; }
             };
-            if (await dlg.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await dlg.ShowThemedAsync() != ContentDialogResult.Primary) return;
         }
 
         ExportButton.IsEnabled = false;
@@ -302,7 +302,7 @@ public sealed partial class HistoryPage : Page
                 XamlRoot = XamlRoot, Title = "打开加密证据包", PrimaryButtonText = "解密并解压", CloseButtonText = "取消",
                 DefaultButton = ContentDialogButton.Primary, Content = panel
             };
-            if (await dlg.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await dlg.ShowThemedAsync() != ContentDialogResult.Primary) return;
             string pass = pwd.Password ?? "";
             try
             {

@@ -28,9 +28,8 @@
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock Text="主题模式" FontSize="13" Foreground="{ThemeResource TextBodyBrush}" VerticalAlignment="Center" />
                             <ComboBox x:Name="ThemeBox" MinWidth="170" SelectionChanged="ThemeBox_SelectionChanged">
-                                <ComboBoxItem Content="跟随系统（默认）" Tag="System" />
+                                <ComboBoxItem Content="深色（默认）" Tag="Dark" />
                                 <ComboBoxItem Content="浅色" Tag="Light" />
-                                <ComboBoxItem Content="深色" Tag="Dark" />
                             </ComboBox>
                         </StackPanel>
                         <ToggleSwitch x:Name="AcrylicSwitch" Header="WinUI 3 亚克力（Acrylic）透明模糊背景" OnContent="开启" OffContent="关闭" Toggled="AcrylicSwitch_Toggled" />
@@ -69,7 +68,7 @@
                         <TextBlock Text="安全与加密（应用锁）" Style="{StaticResource SectionTitleStyle}" />
                         <TextBlock x:Name="SecurityStatusText" Style="{StaticResource MutedTextStyle}" />
                         <StackPanel x:Name="SecurityDisabledPanel" Spacing="8">
-                            <TextBlock Style="{StaticResource MutedTextStyle}" Text="启用后：密码不会以明文或可逆形式保存，而是用 PBKDF2-SHA256（21 万次迭代）派生的密钥来包裹随机生成的主密钥；任务、设置、历史以及所有截图/录像/摄像头记录都会使用 AES-256-GCM 加密存储。启动软件和超过解锁时长后需要解锁；锁定时界面与悬浮窗会隐藏，正在运行的监控继续在后台加密保存。&#x0a;启用完成后会生成你的「个人恢复密钥」（25 位）并只显示一次，请立即抄写或保存；忘记密码时可用个人恢复密钥解锁，也可联系 Vigil 开发组 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁。启用前请先停止正在运行的监控任务。导出证据包（ZIP）为主动导出的明文文件，请自行妥善保管。" />
+                            <TextBlock Style="{StaticResource MutedTextStyle}" Text="启用后：密码不会以明文或可逆形式保存，而是用 PBKDF2-SHA256（21 万次迭代）派生的密钥来包裹随机生成的主密钥；任务、设置、历史以及所有截图/录像/摄像头记录都会使用 AES-256-GCM 加密存储。启动软件和超过解锁时长后需要解锁；锁定时界面与悬浮窗会隐藏，正在运行的监控继续在后台加密保存。&#x0a;启用完成后会生成你的「个人恢复密钥」（25 位）并只显示一次，请立即抄写或保存；忘记密码时可用个人恢复密钥解锁，也可联系 Vigil Dev Team 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁。启用前请先停止正在运行的监控任务。导出证据包（ZIP）为主动导出的明文文件，请自行妥善保管。" />
                             <Button Content="设置密码并启用加密" Style="{StaticResource AccentButtonStyle}" Click="EnableSecurity_Click" HorizontalAlignment="Left" Padding="14,7" />
                         </StackPanel>
                         <StackPanel x:Name="SecurityEnabledPanel" Spacing="10" Visibility="Collapsed">
@@ -94,7 +93,7 @@
                             </StackPanel>
                             <TextBlock Style="{StaticResource MutedTextStyle}" Text="解锁后（无论使用密码、个人恢复密钥、开发者恢复密钥还是开发者一次性验证码）在设定时长内有效，超时自动锁定并隐藏悬浮窗；可在 1–1440 分钟内自由设置。" />
                             <Border Background="{ThemeResource SubtleFillBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
-                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="个人恢复密钥：在启用应用锁时由本机随机生成，仅在启用完成时显示一次；软件之后不会再次显示、复制或导出它，也不会保存其明文，请务必离线妥善保存。开发者恢复密钥与开发者一次性验证码密钥由 Vigil 开发组 持有、不在软件界面显示，用于遗失密码与个人恢复密钥时应急解锁。修改密码与关闭加密时需验证身份：可使用「当前密码」「恢复密钥」（个人恢复密钥或开发者恢复密钥）或「开发者验证器一次性验证码」中的任意一种。连续 5 次验证失败会锁定 30 秒。" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="个人恢复密钥：在启用应用锁时由本机随机生成，仅在启用完成时显示一次；软件之后不会再次显示、复制或导出它，也不会保存其明文，请务必离线妥善保存。开发者恢复密钥与开发者一次性验证码密钥由 Vigil Dev Team 持有、不在软件界面显示，用于遗失密码与个人恢复密钥时应急解锁。修改密码与关闭加密时需验证身份：可使用「当前密码」「恢复密钥」（个人恢复密钥或开发者恢复密钥）或「开发者验证器一次性验证码」中的任意一种。连续 5 次验证失败会锁定 30 秒。" />
                             </Border>
                         </StackPanel>
                         <InfoBar x:Name="SecurityNoticeBar" IsOpen="False" IsClosable="True" Severity="Informational" />
@@ -105,7 +104,7 @@
                 <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="10">
                         <TextBlock Text="全局快捷键" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Text="无论观澜窗口是否在前台，按下组合键即可控制当前监控任务。快捷键必须包含 Ctrl / Alt / Shift / Win 中的至少一个修饰键。"
+                        <TextBlock Text="无论Guanlan Vigil窗口是否在前台，按下组合键即可控制当前监控任务。快捷键必须包含 Ctrl / Alt / Shift / Win 中的至少一个修饰键。"
                                    Style="{StaticResource MutedTextStyle}" />
                         <Grid ColumnSpacing="10" RowSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -141,10 +140,10 @@
                     <StackPanel Spacing="8">
                         <TextBlock Text="窗口与启动" Style="{StaticResource SectionTitleStyle}" />
                         <ToggleSwitch x:Name="CloseToTraySwitch" Header="关闭主窗口时最小化到系统托盘" OnContent="开启" OffContent="关闭" Toggled="CloseToTraySwitch_Toggled" />
-                        <TextBlock Text="开启后点击主窗口的关闭按钮不会退出程序，监控任务继续在后台运行；在托盘图标右键菜单中选择「退出观澜」才会真正退出。"
+                        <TextBlock Text="开启后点击主窗口的关闭按钮不会退出程序，监控任务继续在后台运行；在托盘图标右键菜单中选择「退出Guanlan Vigil」才会真正退出。"
                                    Style="{StaticResource MutedTextStyle}" />
                         <ToggleSwitch x:Name="FloatingOnStartSwitch" Header="开始监控时自动显示悬浮窗" OnContent="开启" OffContent="关闭" Toggled="FloatingOnStartSwitch_Toggled" />
-                        <ToggleSwitch x:Name="StartMinimizedSwitch" Header="启动观澜时直接最小化到系统托盘" OnContent="开启" OffContent="关闭" Toggled="StartMinimizedSwitch_Toggled" />
+                        <ToggleSwitch x:Name="StartMinimizedSwitch" Header="启动Guanlan Vigil时直接最小化到系统托盘" OnContent="开启" OffContent="关闭" Toggled="StartMinimizedSwitch_Toggled" />
                         <ToggleSwitch x:Name="AutoStartSwitch" Header="开机自动启动（登录 Windows 后自动在托盘运行）" OnContent="开启" OffContent="关闭" Toggled="AutoStartSwitch_Toggled" />
                         <TextBlock x:Name="AutoStartHint" Style="{StaticResource MutedTextStyle}" />
                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
@@ -193,7 +192,7 @@
                             <Button x:Name="CameraDirButton" Content="打开摄像头目录" Tag="camera" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                             <Button Content="打开数据目录" Tag="data" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                         </StackPanel>
-                        <TextBlock x:Name="VersionFooterText" Text="观澜 · Vigil  ·  版本 dv1.0.0-insider1.0  ·  Vigil 开发组  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
+                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.0  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
                                    FontSize="11.5" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>

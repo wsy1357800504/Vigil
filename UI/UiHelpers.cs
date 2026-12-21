@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices.WindowsRuntime;
+using Guanlan.Models;
 using Guanlan.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.UI;
@@ -43,34 +46,85 @@ public static class Ui
     {
         if (_isLight == light) return;
         _isLight = light;
+        // 原地修改画刷颜色（不替换画刷对象）：已构建的二级窗口（如实时预览窗口）持有的画刷引用会同步更新
         if (light)
         {
-            _good = Brush(22, 163, 74);
-            _warn = Brush(217, 119, 6);
-            _bad = Brush(220, 38, 38);
-            _muted = Brush(100, 116, 139);
-            _soft = Brush(51, 65, 85);
-            _light = Brush(15, 23, 42);
-            _accent = Brush(2, 132, 199);
-            _grayDot = Brush(148, 163, 184);
-            _subtleFill = Brush(15, 23, 42, 14);
-            _subtleBorder = Brush(15, 23, 42, 30);
+            _good.Color = Color.FromArgb(255, 22, 163, 74);
+            _warn.Color = Color.FromArgb(255, 217, 119, 6);
+            _bad.Color = Color.FromArgb(255, 220, 38, 38);
+            _muted.Color = Color.FromArgb(255, 100, 116, 139);
+            _soft.Color = Color.FromArgb(255, 51, 65, 85);
+            _light.Color = Color.FromArgb(255, 15, 23, 42);
+            _accent.Color = Color.FromArgb(255, 2, 132, 199);
+            _grayDot.Color = Color.FromArgb(255, 148, 163, 184);
+            _subtleFill.Color = Color.FromArgb(14, 15, 23, 42);
+            _subtleBorder.Color = Color.FromArgb(30, 15, 23, 42);
         }
         else
         {
-            _good = Brush(74, 222, 128);
-            _warn = Brush(251, 191, 36);
-            _bad = Brush(248, 113, 113);
-            _muted = Brush(148, 163, 184);
-            _soft = Brush(203, 213, 225);
-            _light = Brush(241, 245, 249);
-            _accent = Brush(56, 189, 248);
-            _grayDot = Brush(100, 116, 139);
-            _subtleFill = Brush(255, 255, 255, 22);
-            _subtleBorder = Brush(255, 255, 255, 28);
+            _good.Color = Color.FromArgb(255, 74, 222, 128);
+            _warn.Color = Color.FromArgb(255, 251, 191, 36);
+            _bad.Color = Color.FromArgb(255, 248, 113, 113);
+            _muted.Color = Color.FromArgb(255, 148, 163, 184);
+            _soft.Color = Color.FromArgb(255, 203, 213, 225);
+            _light.Color = Color.FromArgb(255, 241, 245, 249);
+            _accent.Color = Color.FromArgb(255, 56, 189, 248);
+            _grayDot.Color = Color.FromArgb(255, 100, 116, 139);
+            _subtleFill.Color = Color.FromArgb(22, 255, 255, 255);
+            _subtleBorder.Color = Color.FromArgb(28, 255, 255, 255);
         }
     }
 
+    /// <summary>当前应用主题（深色 / 浅色），供二级窗口与对话框显式设置 RequestedTheme，避免跟随系统而与主窗口不一致</summary>
+    public static ElementTheme DialogTheme => App.Instance?.PreferredTheme ?? ElementTheme.Dark;
+
+    /// <summary>为对话框设置与主窗口一致的主题（ContentDialog 位于独立弹出层，不会自动继承主窗口元素的 RequestedTheme）</summary>
+    public static T Themed<T>(this T dialog) where T : ContentDialog
+    {
+        try { dialog.RequestedTheme = DialogTheme; } catch { }
+        return dialog;
+    }
+
+    /// <summary>对话框遮罩颜色：半透明黑色（30%）</summary>
+    private static readonly SolidColorBrush DialogDimBrush = new(Color.FromArgb(0x4D, 0, 0, 0));
+
+    /// <summary>以与主窗口一致的主题显示对话框（自动补齐 XamlRoot 与 RequestedTheme，并统一背景遮罩为半透明黑色）</summary>
+    public static async Task<ContentDialogResult> ShowThemedAsync(this ContentDialog dialog, XamlRoot? xamlRoot = null)
+    {
+        try
+        {
+            if (xamlRoot != null) dialog.XamlRoot = xamlRoot;
+            if (dialog.XamlRoot == null) dialog.XamlRoot = App.Instance?.MainWindow?.Content?.XamlRoot;
+            dialog.RequestedTheme = DialogTheme;
+            dialog.Resources["ContentDialogSmokeFill"] = DialogDimBrush;
+            dialog.Resources["ContentDialogDimmingThemeBrush"] = DialogDimBrush;
+        }
+        catch { }
+        dialog.Opened += (_, _) => ApplyDialogDimming(dialog);
+        return await dialog.ShowAsync();
+    }
+
+    /// <summary>
+    /// WinUI 3 的 ContentDialog 弹出层在对话框尺寸较大时会额外放置一层浅色遮罩（#99FFFFFF），
+    /// 在深色主题下会把主窗口遮成灰白色。这里在对话框打开后把弹出层中的遮罩矩形统一改为半透明黑色，
+    /// 使深色 / 浅色主题下对话框外的背景都自然压暗。
+    /// </summary>
+    private static void ApplyDialogDimming(ContentDialog dialog)
+    {
+        try
+        {
+            if (VisualTreeHelper.GetParent(dialog) is not Panel host) return;
+            foreach (var child in host.Children)
+            {
+                if (child is Microsoft.UI.Xaml.Shapes.Rectangle r && r.Fill is SolidColorBrush b && b.Color.A > 0
+                    && b.Color.R > 0x80 && b.Color.G > 0x80 && b.Color.B > 0x80)
+                {
+                    r.Fill = DialogDimBrush;
+                }
+            }
+        }
+        catch { }
+    }
     public static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
     public static BitmapImage? LoadBitmap(string absPath, int decodeWidth = 0)
@@ -147,5 +201,58 @@ public static class Ui
         if (bytes >= 1024L * 1024) return $"{bytes / 1024.0 / 1024:F1} MB";
         if (bytes >= 1024) return $"{bytes / 1024.0:F0} KB";
         return $"{bytes} B";
+    }
+}
+
+/// <summary>
+/// 实时预览帧显示绑定器：双缓冲 WriteableBitmap，每帧写入当前未显示的“后台”位图后再切换 Image.Source，
+/// 避免在正在显示的位图上原地改写（与界面合成线程竞争）导致的画面撕裂、半帧、花屏。
+/// </summary>
+public sealed class PreviewImageBinder
+{
+    private readonly Image _image;
+    private readonly WriteableBitmap?[] _buffers = new WriteableBitmap?[2];
+    private int _front = -1;
+    private int _w, _h;
+    private PreviewFrame? _last;
+
+    public PreviewImageBinder(Image image) { _image = image; }
+
+    public bool Update(PreviewFrame? pf)
+    {
+        if (pf == null || pf.Bgra.Length == 0) return false;
+        if (ReferenceEquals(pf, _last)) return false;
+        int w = pf.Width, h = pf.Height;
+        int n = Math.Min(pf.Bgra.Length, w * h * 4);
+        if (w <= 0 || h <= 0 || n <= 0) return false;
+        _last = pf;
+        try
+        {
+            if (_front < 0 || _w != w || _h != h || _buffers[_front] == null)
+            {
+                // 首次显示或尺寸变化：先解绑旧位图，新建缓冲并写入后再显示
+                _image.Source = null;
+                _w = w; _h = h;
+                _buffers[0] = new WriteableBitmap(w, h);
+                _buffers[1] = null;
+                using (var s = _buffers[0]!.PixelBuffer.AsStream()) s.Write(pf.Bgra, 0, n);
+                _image.Source = _buffers[0];
+                _front = 0;
+                return true;
+            }
+            int back = 1 - _front;
+            var wb = _buffers[back];
+            if (wb == null || wb.PixelWidth != w || wb.PixelHeight != h)
+            {
+                wb = new WriteableBitmap(w, h);
+                _buffers[back] = wb;
+            }
+            using (var s = wb.PixelBuffer.AsStream()) s.Write(pf.Bgra, 0, n);
+            wb.Invalidate();
+            _image.Source = wb;
+            _front = back;
+            return true;
+        }
+        catch { return false; }
     }
 }

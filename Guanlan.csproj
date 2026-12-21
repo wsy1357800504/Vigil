@@ -18,19 +18,19 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.4.1</Version>
-    <AssemblyTitle>观澜 · Vigil</AssemblyTitle>
-    <Product>观澜 · Vigil</Product>
-    <Company>Vigil 开发组</Company>
-    <Copyright>Copyright © 2026 Vigil 开发组</Copyright>
+    <Version>1.2.0</Version>
+    <AssemblyTitle>Guanlan Vigil</AssemblyTitle>
+    <Product>Guanlan Vigil</Product>
+    <Company>Vigil Dev Team</Company>
+    <Copyright>Copyright © 2026 Vigil Dev Team</Copyright>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <!-- 便携精简版（-p:Edition=Lite）：仅包含屏幕监控与历史查看，不含应用锁/加密与摄像头功能 -->
   <PropertyGroup Condition="'$(Edition)'=='Lite'">
     <DefineConstants>$(DefineConstants);LITE_EDITION</DefineConstants>
-    <AssemblyTitle>观澜 · Vigil（便携精简版）</AssemblyTitle>
-    <Product>观澜 · Vigil 便携精简版</Product>
+    <AssemblyTitle>Guanlan Vigil（便携精简版）</AssemblyTitle>
+    <Product>Guanlan Vigil 便携精简版</Product>
   </PropertyGroup>
 
   <ItemGroup>

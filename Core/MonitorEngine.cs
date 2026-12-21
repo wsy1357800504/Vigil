@@ -42,6 +42,7 @@ public sealed class MonitorEngine : IDisposable
     private SilhouetteDetector? _sil;
     private BehaviorAnalyzer? _behavior;
     private List<DetectionBox> _behaviorWorkBoxes = new();
+    private int _entryHits; // 人员进入识别：连续检出人员的次数（降低单帧误检）
     private readonly MotionAnalyzer _motion = new();
     private Mat? _maskFull;
     private Mat? _maskWork;
@@ -308,8 +309,9 @@ public sealed class MonitorEngine : IDisposable
 
             if (task.BehaviorEnabled)
             {
-                // 人员行为检测（离线 AI 人物框 + 多目标追踪 + 行为规则）
-                bool run = !hasPrev || stats.IsMotion || (now - _lastDetectAt).TotalMilliseconds > 260 || _behaviorWorkBoxes.Count == 0;
+                bool entryMode = BehaviorModes.IsIntrusion(task.BehaviorMode);
+                // 人员行为 / 人员进入识别：离线 AI 人物框（进入识别模式下额外要求连续 2 次检出）
+                bool run = !hasPrev || stats.IsMotion || (now - _lastDetectAt).TotalMilliseconds > (entryMode ? 500 : 260) || _behaviorWorkBoxes.Count == 0;
                 if (run)
                 {
                     _ai ??= new PersonDetectorAi(_modelPath, _anchorsPath);
@@ -320,14 +322,30 @@ public sealed class MonitorEngine : IDisposable
                     _lastBoxes = boxes;
                     _lastBoxesAt = now;
                 }
-                _behavior ??= new BehaviorAnalyzer();
-                var hits = _behavior.Process(work, _behaviorWorkBoxes, task.BehaviorFlags, task.BehaviorSensitivity, task.BehaviorDwellSeconds, task.GuardLinePercent, now);
-                if (!cooldown && !lightSuppressed && hits.Count > 0)
+                if (entryMode)
                 {
-                    var hit = hits.OrderByDescending(h => h.Score).First();
-                    triggerReason = hit.Reason;
-                    triggerScore = hit.Score;
-                    triggerBehavior = hit.Key;
+                    // 人员进入识别：只要检测区域内有人员即触发，不判定具体动作（稳定、误报少）
+                    if (_lastBoxes.Count > 0) _entryHits++; else _entryHits = 0;
+                    if (!cooldown && !lightSuppressed && _entryHits >= 2)
+                    {
+                        triggerReason = "检测到人员进入监控区域";
+                        triggerScore = _lastBoxes.Max(b => b.Score);
+                        triggerBehavior = "Enter";
+                        _entryHits = 0;
+                    }
+                }
+                else
+                {
+                    _entryHits = 0;
+                    _behavior ??= new BehaviorAnalyzer();
+                    var hits = _behavior.Process(work, _behaviorWorkBoxes, task.BehaviorFlags, task.BehaviorSensitivity, task.BehaviorDwellSeconds, task.GuardLinePercent, now);
+                    if (!cooldown && !lightSuppressed && hits.Count > 0)
+                    {
+                        var hit = hits.OrderByDescending(h => h.Score).First();
+                        triggerReason = hit.Reason;
+                        triggerScore = hit.Score;
+                        triggerBehavior = hit.Key;
+                    }
                 }
             }
             else if (task.DetectionMode == DetectionMode.Ai)
@@ -460,6 +478,7 @@ public sealed class MonitorEngine : IDisposable
         _sil?.Reset();
         _behavior?.Reset();
         _behaviorWorkBoxes = new List<DetectionBox>();
+        _entryHits = 0;
         _analyzersPrimed = false;
         _lastCondActive = false;
         _lastBoxes = new List<DetectionBox>();
@@ -484,6 +503,7 @@ public sealed class MonitorEngine : IDisposable
         _sil?.Dispose(); _sil = null;
         _behavior?.Dispose(); _behavior = null;
         _behaviorWorkBoxes = new List<DetectionBox>();
+        _entryHits = 0;
         _maskFull?.Dispose(); _maskFull = null;
         _maskWork?.Dispose(); _maskWork = null;
         _motion.Reset();
@@ -625,7 +645,7 @@ public sealed class MonitorEngine : IDisposable
                 Score = score,
                 Note = task.Note,
                 Behavior = behavior ?? "",
-                DetectionMode = (task.BehaviorEnabled ? "屏幕 · 行为检测" : task.DetectionMode == DetectionMode.Ai ? "检测人（离线 AI）" : "检测物体移动（剪影）"),
+                DetectionMode = (task.BehaviorEnabled ? (BehaviorModes.IsIntrusion(task.BehaviorMode) ? "屏幕 · 人员进入识别" : "屏幕 · 智能动作识别") : task.DetectionMode == DetectionMode.Ai ? "检测人（离线 AI）" : "检测物体移动（剪影）"),
                 CaptureMode = task.CaptureMode switch
                 {
                     CaptureMode.RegionScreenshot => "监控区域截图",

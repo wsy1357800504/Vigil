@@ -156,7 +156,9 @@ public sealed partial class LiveScanDialog : ContentDialog
                 UserName = user,
                 Password = pass,
                 Channel = channel,
-                UseTcp = true
+                UseTcp = true,
+                // 新任务默认「人员进入识别」（有人进入画面即触发，稳定误报少）；需要判定翻越等动作可在任务编辑或预览窗口中改为「智能动作识别」
+                BehaviorMode = BehaviorModes.Intrusion
             };
             store.AddOrUpdateLiveTask(task);
             added++;

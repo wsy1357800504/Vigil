@@ -128,6 +128,7 @@
                 <TextBlock Text="提醒与光线（仅对当前任务生效）" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource TextBodyBrush}" />
                 <ToggleSwitch x:Name="SoundSwitch" Header="触发时播放提示音" OnContent="开启" OffContent="关闭" />
                 <ToggleSwitch x:Name="NotifySwitch" Header="触发时显示系统通知（托盘通知气泡）" OnContent="开启" OffContent="关闭" />
+                <ToggleSwitch x:Name="AlarmRecordSwitch" Header="触发时写入「报警信息」板块（可统一筛选与标记已处理）" OnContent="写入" OffContent="不写入" />
                 <ToggleSwitch x:Name="IgnoreLightSwitch" Header="忽略环境光变化" OnContent="开启" OffContent="关闭" />
                 <TextBlock Text="忽略环境光变化：当检测区域整体同步变亮/变暗（如开关灯、日落、云层遮挡）时不误触发；主要影响「检测物体移动」任务，推荐开启。"
                            FontSize="11" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" />

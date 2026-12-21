@@ -60,7 +60,7 @@ public static class RecoveryKeyDialog
         panel.Children.Add(copiedHint);
         panel.Children.Add(new TextBlock
         {
-            Text = "• 这串恢复密钥只显示这一次：关闭后软件不会再显示、复制或导出它，也无法找回。\n• 请抄写到纸上或密码管理器，不要和这台电脑放在一起，也不要发给他人。\n• 输入时可忽略大小写、空格和连字符（格式为 5 组 × 5 位）。\n• 如遗失密码与个人恢复密钥，可联系 Vigil 开发组 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁。",
+            Text = "• 这串恢复密钥只显示这一次：关闭后软件不会再显示、复制或导出它，也无法找回。\n• 请抄写到纸上或密码管理器，不要和这台电脑放在一起，也不要发给他人。\n• 输入时可忽略大小写、空格和连字符（格式为 5 组 × 5 位）。\n• 如遗失密码与个人恢复密钥，可联系 Vigil Dev Team 使用「开发者恢复密钥」或「开发者一次性验证码」应急解锁。",
             TextWrapping = TextWrapping.Wrap, Foreground = Ui.Muted, FontSize = 12
         });
         panel.Children.Add(confirm);
@@ -90,6 +90,6 @@ public static class RecoveryKeyDialog
             // 未确认前禁止 Esc / 点击外部关闭，避免误关后无法找回密钥
             if (!acknowledged) args.Cancel = true;
         };
-        await dlg.ShowAsync();
+        await dlg.ShowThemedAsync();
     }
 }

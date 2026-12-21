@@ -57,7 +57,7 @@ public sealed class TrayIcon : IDisposable
     private bool _iconAdded;
     /// <summary>全局通知总开关：为 false 时静音所有托盘通知气泡（包括开机自启提示、触发提醒、安全提醒等）</summary>
     public static bool GlobalNotificationsEnabled { get; set; } = true;
-    private string _tip = "观澜 - 屏幕与摄像头智能监控";
+    private string _tip = "Guanlan Vigil - 屏幕与摄像头智能监控";
 
     public TrayIcon(string iconPath)
     {
@@ -252,7 +252,7 @@ public sealed class TrayIcon : IDisposable
             NativeMethods.AppendMenuW(menu, NativeMethods.MF_STRING | (paused ? 0u : NativeMethods.MF_GRAYED), new IntPtr(CMD_RESUME), "继续监控");
             NativeMethods.AppendMenuW(menu, NativeMethods.MF_STRING | (!stopped ? 0u : NativeMethods.MF_GRAYED), new IntPtr(CMD_STOP), "停止监控");
             NativeMethods.AppendMenuW(menu, NativeMethods.MF_SEPARATOR, IntPtr.Zero, null);
-            NativeMethods.AppendMenuW(menu, NativeMethods.MF_STRING, new IntPtr(CMD_EXIT), "退出观澜");
+            NativeMethods.AppendMenuW(menu, NativeMethods.MF_STRING, new IntPtr(CMD_EXIT), "退出Guanlan Vigil");
             NativeMethods.SetMenuDefaultItem(menu, CMD_SHOW_MAIN, 0);
 
             NativeMethods.GetCursorPos(out var pt);
