@@ -8,7 +8,35 @@
 - 开发与维护：Vigil 开发组
 - 许可协议：GPL-3.0（见 [LICENSE](LICENSE)）
 
-> 本仓库为源代码仓库。安装包与便携版体积较大（安装包约 108 MB、便携包约 147 MB），不随 Git 仓库提交；如需发布可使用 GitHub Releases 或本地自行构建（见下文）。
+## 官方文档
+
+完整使用说明见 **[官方文档](docs/index.md)**（也可访问文档站：<https://wsy1357800504.github.io/Vigil/>）：
+
+| 文档 | 内容 |
+| --- | --- |
+| [安装与快速上手](docs/getting-started.md) | 完整版 / 精简版区别、系统要求、安装、首次使用、数据目录 |
+| [屏幕监控](docs/screen-monitoring.md) | 区域框选、检测方式、灵敏度、记录方式、时间条、持续录像、隐私遮挡、定时与自动清理 |
+| [摄像头监控](docs/camera-monitoring.md) | 本机摄像头任务、低照度增强、遮挡/离线提醒、多任务与多时段计划 |
+| [实时检测（海康）](docs/live-detection.md) | RTSP 预览、多任务并行、批量管理、性能优化、NT / LT 时间水印、校时原理 |
+| [网段扫描与批量添加](docs/network-scan.md) | IP 网段扫描参数、只读探测说明、批量创建实时检测任务 |
+| [人员行为检测](docs/behavior-detection.md) | 10 类行为定义、参数、识别原理、现场调参建议与局限说明 |
+| [报警信息与事件历史](docs/alarms-and-history.md) | 统一报警中心、筛选与处理、三类历史记录、回放与证据包导出 |
+| [应用锁与安全](docs/security.md) | 加密架构、应用密码、个人恢复密钥、TOTP、Windows Hello、隐私模式 |
+| [常见问题与故障排查](docs/faq.md) | 实时检测 401 / 卡顿、行为误报、无提示音、快捷键、杀毒软件拦截等 |
+| [从源码构建](docs/build.md) | 开发环境、依赖、构建与发布命令、打包注意事项 |
+| [架构概览](docs/architecture.md) | 模块划分、线程模型、性能设计与扩展接口 |
+| [版本记录](docs/changelog.md) | dv1.0.1 / dv1.0.0 / v1.3.0 更新内容 |
+| [隐私政策与开源许可](docs/privacy-and-license.md) | 本地数据、隐私承诺、第三方组件与许可 |
+
+## 下载发行版
+
+安装程序与便携版发布在 **[GitHub Releases](https://github.com/wsy1357800504/Vigil/releases)**：
+
+- `GuanlanVigil_Setup_dv1.0.1-insider1.0.exe` —— 完整版安装程序（默认安装到 `F:\观澜 dv1.0.1`，可在向导中自选路径，与旧版 dv1.0.0 并存不覆盖）
+- `GuanlanVigil_PortableLite_dv1.0.1-insider1.0.zip` —— 便携精简版（仅屏幕监控、事件历史与证据包导出）
+- `SHA256SUMS.txt` —— 以上文件的 SHA-256 校验值
+
+> 源码仓库不直接存放二进制文件；如需从源码构建完整版 / 精简版，请参考 [从源码构建](docs/build.md)。
 
 ## 功能特性
 
