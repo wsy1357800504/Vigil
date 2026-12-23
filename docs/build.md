@@ -72,7 +72,7 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
 #define MyAppExeName "Guanlan.exe"
 
 [Setup]
-AppId={{A189314C-93E1-40EA-A525-A57DAB7FEECD}  ; 固定 AppId：新版本覆盖升级旧版本
+AppId=固定 GUID（按 Inno Setup 语法用双大括号包裹，沿用 dv1.2.0 的 AppId，新版本覆盖升级旧版本）
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
