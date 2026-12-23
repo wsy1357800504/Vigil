@@ -39,7 +39,7 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
 ```
 
 - 完整版与精简版通过 `-p:Edition=Full` / `-p:Edition=Lite` 区分；Lite 会定义 `LITE_EDITION` 编译常量，运行时 `App.IsLiteEdition` 为真。
-- 项目已在 `CopyXamlResourcesToPublish` 目标中把 `Guanlan.pri`、`*.xbf` 等 WinUI 资源自动复制到发布目录，发布目录中应包含 `Guanlan.pri` 与根级及 `UI\` 下的 19 个 `.xbf` 文件（新增页面后请确认数量随之增加）。
+- 项目已在 `CopyXamlResourcesToPublish` 目标中把 `Guanlan.pri`、`*.xbf` 等 WinUI 资源自动复制到发布目录，发布目录中应包含 `Guanlan.pri` 与根级及 `UI\` 下的 21 个 `.xbf` 文件（新增页面后请确认数量随之增加）。
 - 切换完整版 / 精简版发布前，建议先删除 `obj\x64\Release`、`bin\x64\Release` 与旧发布目录，避免残留文件混淆。
 
 ## 发布目录补充文件
@@ -53,7 +53,7 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
    ```
 
 2. **使用说明**：在发布目录放入 `使用说明.txt`（UTF-8，可带 BOM）。
-3. 发布目录约 623 个文件：包含 .NET 8 与 Windows App SDK 自包含运行时、OpenCV 原生库、模型与资源，以及 `Guanlan.pri`、19 个 `.xbf`（根级与 `UI\` 下，含 `WelcomeWindow.xbf` 与 `ChangelogPage.xbf`）。
+3. 发布目录约 626 个文件（完整版，含看门狗程序 GuanlanGuard.exe）：包含 .NET 8 与 Windows App SDK 自包含运行时、OpenCV 原生库、模型与资源，以及 `Guanlan.pri`、21 个 `.xbf`（根级与 `UI\` 下，含 `WelcomeWindow.xbf` 与 `ChangelogPage.xbf`）。
 
 ## 制作安装程序（Inno Setup）
 
@@ -67,22 +67,22 @@ dotnet publish Guanlan.csproj -c Release -p:Platform=x64 -p:Edition=Lite -r win-
 
 ```ini
 #define MyAppName "Guanlan Vigil"
-#define MyAppVersion "dv1.2.0"
+#define MyAppVersion "dv1.2.1-insider1.0"
 #define MyAppPublisher "Vigil Dev Team"
 #define MyAppExeName "Guanlan.exe"
 
 [Setup]
-AppId=每个版本独立的 GUID（按 Inno Setup 语法用双大括号包裹）
+AppId={{A189314C-93E1-40EA-A525-A57DAB7FEECD}  ; 固定 AppId：新版本覆盖升级旧版本
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
-VersionInfoVersion=1.2.0.0
-DefaultDirName=F:\GuanlanVigil dv1.2.0
+VersionInfoVersion=1.2.1.0
+DefaultDirName=F:\GuanlanVigil
 ; 每个版本使用独立 AppId，不读取旧版安装目录，避免覆盖旧版本
 DisableDirPage=no
-UsePreviousAppDir=no
-PrivilegesRequired=lowest
-OutputBaseFilename=GuanlanVigil_Setup_dv1.2.0
+UsePreviousAppDir=yes
+PrivilegesRequired=admin
+OutputBaseFilename=GuanlanVigil_Setup_dv1.2.1-insider1.0
 WizardStyle=modern dynamic windows11 includetitlebar
 DisableWelcomePage=yes
 Compression=lzma2/max
@@ -94,10 +94,10 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ```
 
-- 安装包文件名使用英文（`GuanlanVigil_Setup_dv1.2.0.exe`），默认目录 `F:\GuanlanVigil dv1.2.0`，可在向导中自选路径。
+- 安装包文件名使用英文（`GuanlanVigil_Setup_dv1.2.1-insider1.0.exe`），默认目录 `F:\GuanlanVigil`，可在向导中自选路径；固定 AppId 覆盖升级旧版本（`PrivilegesRequired=admin`，安装并启动看门狗服务 `GuanlanVigilGuard`，`PrepareToInstall` 中停止旧服务/旧进程并迁移卸载旧版）。
 - 静默安装可用参数：`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="目标目录" /TASKS="desktopicon"`。
-- 便携精简版压缩包：把 `publish_lite` 复制为 `GuanlanVigil_PortableLite` 文件夹后，在上级目录执行 `7z a -tzip -mx=5 -mmt=on GuanlanVigil_PortableLite_dv1.2.0.zip GuanlanVigil_PortableLite`。
-- 发布到 GitHub Releases 时，同时上传安装包、便携精简版压缩包与 `SHA256SUMS.txt`（SHA-256 校验值）。
+- 便携精简版压缩包：把 `publish_lite` 复制为 `GuanlanVigil_PortableLite` 文件夹后，在上级目录执行 `7z a -tzip -mx=5 -mmt=on GuanlanVigil_PortableLite_dv1.2.1-insider1.0.zip GuanlanVigil_PortableLite`。
+- 发布到 **Gitee Releases（优先，https://gitee.com/wsy1357800504/waking-vigil/releases）** 与 **GitHub Releases（回退，https://github.com/wsy1357800504/Vigil/releases）** 时，同时上传安装包、便携精简版压缩包与 `SHA256SUMS.txt`；Insider 版本（如 `dv1.2.1-insider1.0`）标记为预发布（prerelease）。`GuanlanGuard.exe` 由独立项目 `GuanlanGuard` 单文件自包含发布（64 位），复制到完整版发布目录；安装脚本通过 `GuanlanGuard.exe --install "{app}\Guanlan.exe"` 注册服务。
 
 ## 测试
 

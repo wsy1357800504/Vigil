@@ -17,8 +17,16 @@
                 <Border Width="1" Height="12" Background="{ThemeResource DividerBrush}" VerticalAlignment="Center" Margin="2,0" />
                 <TextBlock Text="屏幕与摄像头智能监控" FontSize="11.5" Foreground="{ThemeResource MutedBrush}" VerticalAlignment="Center" />
             </StackPanel>
-            <!-- 右上角全局开关：通知（静音全部托盘通知气泡）与开机自启（整个软件窗口共享） -->
+            <!-- 右上角全局开关：窗口置顶、通知（静音全部托盘通知气泡）与开机自启（整个软件窗口共享） -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,150,0" Spacing="6">
+                <ToggleButton x:Name="TitleTopMostToggle" Click="TitleTopMostToggle_Click" Height="24" MinHeight="0" MinWidth="0" Padding="9,0" FontSize="11.5" CornerRadius="5"
+                              Background="{ThemeResource TitleButtonBgBrush}" BorderBrush="{ThemeResource TitleButtonBorderBrush}" BorderThickness="1"
+                              ToolTipService.ToolTip="主窗口置顶：开启后主窗口始终显示在其他窗口之上（状态会自动记住）">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <FontIcon Glyph="&#xE718;" FontSize="11" />
+                        <TextBlock x:Name="TitleTopMostText" Text="置顶：关" FontSize="11.5" />
+                    </StackPanel>
+                </ToggleButton>
                 <ToggleButton x:Name="TitleNotifyToggle" Click="TitleNotifyToggle_Click" Height="24" MinHeight="0" MinWidth="0" Padding="9,0" FontSize="11.5" CornerRadius="5"
                               Background="{ThemeResource TitleButtonBgBrush}" BorderBrush="{ThemeResource TitleButtonBorderBrush}" BorderThickness="1"
                               ToolTipService.ToolTip="全局通知开关：关闭后不再弹出任何托盘通知气泡（包括开机自启提示、触发提醒、安全提醒、解锁提醒等）；监控与任务提示音不受影响">
@@ -55,10 +63,22 @@
                         <FontIcon Glyph="&#xE7F4;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavCamera" Content="摄像头监控" Tag="camera">
+                <NavigationViewItem x:Name="NavClassroom" Content="教室监控" Tag="classroom" IsExpanded="True">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE722;" />
+                        <FontIcon Glyph="&#xE7F4;" />
                     </NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="NavCamera" Content="摄像头检测" Tag="camera">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE722;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavContent" Content="内容检测" Tag="content">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE8A5;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="NavLive" Content="实时检测" Tag="live">
                     <NavigationViewItem.Icon>

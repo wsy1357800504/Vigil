@@ -13,7 +13,7 @@ public partial class App : Application
 {
     public static App Instance { get; private set; } = null!;
     public const string BrandName = "Guanlan Vigil";
-    public const string VersionLabel = "dv1.2.0";
+    public const string VersionLabel = "dv1.2.1-insider1.0";
     public const string DeveloperName = "Vigil Dev Team";
     public const string Tagline = "屏幕与摄像头智能监控";
 
@@ -27,6 +27,9 @@ public partial class App : Application
     public CameraEngine CameraEngine { get; private set; } = null!;
     /// <summary>实时检测引擎（海康 RTSP 多任务并行，独立于屏幕/摄像头任务，可与两者同时运行）</summary>
     public LiveEngine LiveEngine { get; private set; } = null!;
+    /// <summary>教室监控·内容检测引擎（与屏幕监控互斥；可与摄像头检测、实时检测同时运行）</summary>
+    public ContentEngine ContentEngine { get; private set; } = null!;
+    public bool ExitGuardBusy { get; private set; }
     public Store Store => Store.Current;
     public DispatcherQueue UI => MainWindow.DispatcherQueue;
 
@@ -39,6 +42,7 @@ public partial class App : Application
     public string PendingCameraHistoryFilter { get; set; } = "";
     public string PendingLiveHistoryFilter { get; set; } = "";
     public string PendingHistoryKind { get; set; } = "";
+    public string PendingContentHistoryFilter { get; set; } = "";
 
     public event Action? EngineStateUiChanged;
     public event Action? NoticeChanged;
@@ -73,6 +77,22 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // 卸载程序验证模式：Guanlan.exe --verify-exit-guard（不创建主窗口、不占用单实例互斥体）
+        try
+        {
+            if (Environment.GetCommandLineArgs().Any(a => a.Equals("--verify-exit-guard", StringComparison.OrdinalIgnoreCase)))
+            {
+                SecurityService.Initialize();
+                string flag = Path.Combine(AppPaths.DataDir, "exit_guard.flag");
+                string v = File.Exists(flag) ? File.ReadAllText(flag).Trim() : "0";
+                if (v != "1" || !SecurityService.IsEnabled) { Environment.Exit(0); return; }
+                var gw = new ExitGuardWindow("卸载 / 退出验证");
+                gw.Activate();
+                return;
+            }
+        }
+        catch { Environment.Exit(1); return; }
+
         _instanceMutex = new Mutex(true, @"Local\Guanlan_SingleInstance_7F3A", out bool createdNew);
         if (!createdNew)
         {
@@ -102,6 +122,12 @@ public partial class App : Application
         {
             Store.Current.Load();
         }
+        try
+        {
+            HolidayService.Load();
+            ScheduleHoliday.DayAllowed = (dt, days, holidayRun) => HolidayService.IsScheduleDayAllowed(days, dt.DayOfWeek, dt, holidayRun);
+        }
+        catch { }
         string modelPath = Path.Combine(AppPaths.ModelsDir, "person_detection_mediapipe.onnx");
         string anchorsPath = Path.Combine(AppPaths.ModelsDir, "anchors.txt");
 
@@ -111,6 +137,17 @@ public partial class App : Application
         LiveEngine.StateChanged += () => UIEnqueue(() => { SettingsUiChanged?.Invoke(); EngineStateUiChanged?.Invoke(); });
         LiveEngine.ErrorOccurred += msg => UIEnqueue(() => ShowNotice("⚠ " + msg));
         LiveEngine.Triggered += OnLiveTriggered;
+        ContentEngine = new ContentEngine(Store.Current);
+        ContentEngine.Triggered += OnContentTriggered;
+        ContentEngine.ErrorOccurred += msg => UIEnqueue(() => ShowNotice("⚠ " + msg));
+        if (!IsLiteEdition)
+        {
+            ContentEngine.StateChanged += () => UIEnqueue(() =>
+            {
+                if (ContentEngine.RunningCount > 0 && Engine.State != EngineState.Stopped) { try { Engine.Stop(); } catch { } }
+                EngineStateUiChanged?.Invoke();
+            });
+        }
 
         Engine.StateChanged += () => UIEnqueue(() => HandleEngineStateUi("screen"));
         Engine.PreviewUpdated += f => Floating?.EnqueuePreview(f, "screen");
@@ -124,7 +161,7 @@ public partial class App : Application
             CameraEngine.PreviewUpdated += f => Floating?.EnqueuePreview(f, "camera");
             CameraEngine.Triggered += OnCameraTriggered;
             CameraEngine.ErrorOccurred += msg => UIEnqueue(() => ShowNotice((msg.StartsWith("摄像头已重新连接") ? "✓ " : "⚠ ") + msg));
-            CameraEngine.BeforeScheduleStart = () => { try { if (Engine.State != EngineState.Stopped) Engine.Stop(); } catch { } };
+            // 摄像头检测可与屏幕监控、内容检测、实时检测同时运行（不再互斥）
         }
 
         SetupTray();
@@ -158,7 +195,22 @@ public partial class App : Application
         }
 
         Engine.StartLoop();
-        if (!IsLiteEdition) CameraEngine.StartLoop();
+        if (!IsLiteEdition)
+        {
+            CameraEngine.StartLoop();
+            LiveEngine.StartLoop();
+            ContentEngine.StartLoop();
+        }
+        // 后台智能获取法定节假日（不阻塞界面；失败时使用缓存/内置表）
+        Task.Run(async () =>
+        {
+            try
+            {
+                var r = await HolidayService.RefreshAsync().ConfigureAwait(false);
+                UIEnqueue(() => SettingsUiChanged?.Invoke());
+            }
+            catch { }
+        });
         if (!_vaultReloadNeeded)
         {
             Task.Run(() =>
@@ -346,7 +398,7 @@ public partial class App : Application
         Tray.PauseRequested += () => PauseActive();
         Tray.ResumeRequested += () => ResumeActive();
         Tray.StopRequested += () => StopActive();
-        Tray.ExitRequested += () => UIEnqueue(ExitApp);
+        Tray.ExitRequested += () => UIEnqueue(() => _ = RequestExitAsync());
     }
 
     public void UIEnqueue(Action action)
@@ -367,18 +419,21 @@ public partial class App : Application
         get
         {
             if (IsLiteEdition) return "screen";
+            if (ContentEngine != null && ContentEngine.RunningCount > 0 && Engine.State == EngineState.Stopped) return "content";
             if (CameraEngine != null && CameraEngine.State != EngineState.Stopped) return "camera";
             if (Engine != null && Engine.State != EngineState.Stopped) return "screen";
+            if (ContentEngine != null && ContentEngine.RunningCount > 0) return "content";
             return Store?.Settings.LastMonitorKind == "camera" ? "camera" : "screen";
         }
     }
 
-    public EngineState ActiveState => ActiveKind == "camera" ? CameraEngine.State : Engine.State;
+    public EngineState ActiveState => ActiveKind == "camera" ? CameraEngine.State : ActiveKind == "content" ? (ContentEngine != null && ContentEngine.RunningCount > 0 ? EngineState.Running : EngineState.Stopped) : Engine.State;
     public bool HasActiveMonitor => ActiveState != EngineState.Stopped;
 
     public void StartScreenTask(MonitorTask task)
     {
-        try { if (!IsLiteEdition && CameraEngine.State != EngineState.Stopped) CameraEngine.StopAll(); } catch { }
+        // 屏幕监控与内容检测互斥（内容检测运行时停止它）；摄像头检测、实时检测可与屏幕监控同时运行
+        try { if (!IsLiteEdition && ContentEngine.RunningCount > 0) ContentEngine.StopAll(); } catch { }
         Store.Settings.LastMonitorKind = "screen";
         try { Store.SaveSettings(); } catch { }
         Engine.Start(task);
@@ -387,17 +442,24 @@ public partial class App : Application
     public void StartCameraTask(CameraTask task)
     {
         if (IsLiteEdition) return;
-        // 同一物理摄像头同时只能被一个任务使用：启动被拒绝时不停止正在运行的屏幕监控
+        // 摄像头检测可与其他功能同时运行；同一物理摄像头同时只能被一个任务使用
         if (!CameraEngine.CanStart(task, out string reason))
         {
             ShowNotice("⚠ " + reason);
             try { Tray?.ShowNotification("Guanlan Vigil · 摄像头任务无法启动", reason); } catch { }
             return;
         }
-        try { if (Engine.State != EngineState.Stopped) Engine.Stop(); } catch { }
         Store.Settings.LastMonitorKind = "camera";
         try { Store.SaveSettings(); } catch { }
         CameraEngine.Start(task);
+    }
+
+    public void StartContentTask(ContentTask task)
+    {
+        if (IsLiteEdition) return;
+        // 内容检测只与屏幕监控互斥；可与摄像头检测、实时检测同时运行
+        try { if (Engine.State != EngineState.Stopped) Engine.Stop(); } catch { }
+        ContentEngine.Start(task);
     }
 
     public bool StartLastActive()
@@ -425,6 +487,7 @@ public partial class App : Application
     {
         if (CameraEngine.State != EngineState.Stopped) CameraEngine.Stop();
         if (Engine.State != EngineState.Stopped) Engine.Stop();
+        try { if (!IsLiteEdition && ContentEngine != null) ContentEngine.StopAll(); } catch { }
         try { if (!IsLiteEdition && LiveEngine != null) LiveEngine.StopAll(); } catch { }
     }
 
@@ -730,7 +793,8 @@ public partial class App : Application
     {
         if (kind == "screen" && Engine.State != EngineState.Stopped)
         {
-            if (CameraEngine.State != EngineState.Stopped) CameraEngine.Stop();
+            // 屏幕监控只与内容检测互斥；摄像头检测、实时检测可同时运行
+            try { if (!IsLiteEdition && ContentEngine != null && ContentEngine.RunningCount > 0) ContentEngine.StopAll(); } catch { }
             if (Store.Settings.LastMonitorKind != "screen")
             {
                 Store.Settings.LastMonitorKind = "screen";
@@ -739,7 +803,6 @@ public partial class App : Application
         }
         else if (kind == "camera" && CameraEngine.State != EngineState.Stopped)
         {
-            if (Engine.State != EngineState.Stopped) Engine.Stop();
             if (Store.Settings.LastMonitorKind != "camera")
             {
                 Store.Settings.LastMonitorKind = "camera";
@@ -756,7 +819,13 @@ public partial class App : Application
         if (state != EngineState.Stopped)
         {
             string taskId, name, key;
-            if (kind == "camera")
+            if (kind == "content")
+            {
+                var tt = ContentEngine?.RunningTasks?.FirstOrDefault();
+                taskId = tt?.Id ?? ""; name = tt?.Name ?? "";
+                key = $"T|{taskId}|{tt?.CheckIntervalSeconds}|{tt?.RecognitionMode}|{tt?.RecordMode}";
+            }
+            else if (kind == "camera")
             {
                 var ct = CameraEngine.CurrentTask;
                 taskId = ct?.Id ?? ""; name = ct?.Name ?? "";
@@ -879,7 +948,23 @@ public partial class App : Application
         UIEnqueue(() => EngineStateUiChanged?.Invoke());
     }
 
-    /// <summary>把行为触发或监测提醒写入「报警信息」板块（屏幕/摄像头/实时检测统一汇总）</summary>
+    private void OnContentTriggered(ContentTask task, TriggerEvent ev)
+    {
+        if (SecurityService.IsEnabled && !SecurityService.IsUnlocked && SecurityService.PrivacyModeWhenLocked) return;
+        if (task.AlarmRecordEnabled) RecordAlarm("content", task.Id, task.Name, ev, string.IsNullOrEmpty(ev.Behavior) ? "Content" : ev.Behavior);
+        if (task.SoundEnabled) { try { NativeMethods.MessageBeep(NativeMethods.MB_ICONEXCLAMATION); } catch { } }
+        if (task.NotificationEnabled)
+        {
+            var parts = new List<string>();
+            if (ev.Files.Count > 0) parts.Add($"{ev.Files.Count} 个文件");
+            if (!string.IsNullOrEmpty(ev.Video)) parts.Add("摄像头录像");
+            string what = parts.Count > 0 ? "已保存 " + string.Join("、", parts) : "已记录";
+            Tray.ShowNotification($"Guanlan Vigil · {task.Name}（内容检测）", $"{ev.Time:HH:mm:ss} {ev.Reason}，{what}");
+        }
+        UIEnqueue(() => EngineStateUiChanged?.Invoke());
+    }
+
+    /// <summary>把行为触发或监测提醒写入「报警信息」板块（屏幕/摄像头/实时检测/内容检测统一汇总）</summary>
     private void RecordAlarm(string source, string taskId, string taskName, TriggerEvent ev, string? categoryOverride = null)
     {
         try
@@ -904,15 +989,44 @@ public partial class App : Application
         catch { }
     }
 
-    // ---------------- 退出 ----------------
+    // ---------------- 退出（可选：需要密码 / 恢复密钥 / 开发者验证器 TOTP 验证） ----------------
+
+    public void RequestExit(bool systemShutdown = false)
+    {
+        _ = RequestExitAsync(systemShutdown);
+    }
+
+    public async Task RequestExitAsync(bool skipGuard = false)
+    {
+        if (_exiting || ExitGuardBusy) return;
+        try
+        {
+            if (!skipGuard && Store.Settings.ExitGuardEnabled && !IsLiteEdition && SecurityService.IsEnabled && SecurityService.IsUnlocked)
+            {
+                if (MainWindow == null) { ExitApp(); return; }
+                // 显示主窗口（若在托盘）以便授权对话框可见
+                if (!MainWindow.IsShown) ShowMainWindow();
+                ExitGuardBusy = true;
+                bool ok = false;
+                try { ok = await ExitGuardDialog.VerifyAsync(MainWindow.Content.XamlRoot, "退出 Guanlan Vigil"); }
+                finally { ExitGuardBusy = false; }
+                if (!ok) return;
+            }
+            try { GuardService.AllowExit(); } catch { }
+            ExitApp();
+        }
+        catch { try { GuardService.AllowExit(); } catch { } ExitApp(); }
+    }
 
     public void ExitApp()
     {
         if (_exiting) return;
         _exiting = true;
+        try { GuardService.AllowExit(); } catch { }
         try { Engine?.Dispose(); } catch { }
         try { CameraEngine?.Dispose(); } catch { }
         try { LiveEngine?.Dispose(); } catch { }
+        try { ContentEngine?.Dispose(); } catch { }
         try { _lockTimer?.Stop(); } catch { }
         try { SecureFiles.CleanupTempFiles(); } catch { }
         try { SecurityService.ClearKeyOnExit(); } catch { }

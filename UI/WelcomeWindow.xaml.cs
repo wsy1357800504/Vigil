@@ -233,7 +233,7 @@ public sealed partial class WelcomeWindow : Window
         HelloLine.Text = "欢迎使用 Guanlan Vigil";
         WelcomeSubText.Text = "离线 AI 屏幕 / 摄像头 / 海康实时检测智能监控 —— 本地处理、不上传。"
             + (App.IsLiteEdition ? "\n当前为便携精简版：包含屏幕监控、事件历史与证据包导出。" : "")
-            + "\n本版亮点：Guanlan Vigil 正式公开发行（dv1.2.0）· 二级窗口主题统一 · 独立「更新日志」页（历史工程版标注）· 紧凑初始设置与手写体问候 · 关于页开源信息。"
+            + "\n本版亮点：教室监控（摄像头检测 / 内容检测）· 网站软件黑名单与娱乐网站识别 · 法定节假日与实时检测定时 · 退出/卸载验证与看门狗服务 · 主窗口置顶。"
             + "\n接下来约 1 分钟完成外观、基础偏好与功能导览配置，之后可在「偏好设置」中随时修改。";
 
         BuildTourCards();

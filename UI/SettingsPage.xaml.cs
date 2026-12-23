@@ -66,6 +66,105 @@ public sealed partial class SettingsPage : Page
         UpdateHotkeyStatus();
         UpdateSecurityUi();
         SyncAppearanceControls();
+        LoadGuardHolidayUi();
+    }
+
+    private void ShowNotice(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    {
+        try
+        {
+            NoticeBar.Severity = severity;
+            NoticeBar.Message = message;
+            NoticeBar.IsOpen = true;
+            App.Instance?.ShowNotice(message);
+        }
+        catch { }
+    }
+    private void LoadGuardHolidayUi()
+    {
+        try
+        {
+            var s = App.Instance.Store.Settings;
+            ExitGuardSwitch.IsOn = s.ExitGuardEnabled;
+            OnlineAiEndpointBox.Text = s.OnlineAiEndpoint ?? "";
+            OnlineAiModelBox.Text = s.OnlineAiModel ?? "";
+            OnlineAiKeyBox.Password = s.OnlineAiApiKey ?? "";
+            var ov = HolidayService.GetOverrides();
+            HolidayStatusText.Text = HolidayService.LastMessage + $" · 今日（{DateTime.Today:yyyy-MM-dd}）：{HolidayService.DescribeDay(DateOnly.FromDateTime(DateTime.Today))}";
+            HolidayOverridesText.Text = ov.Count == 0 ? "手动修正：无（可在下方添加特定日期的放假 / 补班修正）" :
+                "手动修正：" + string.Join("；", ov.OrderBy(k => k.Key).Select(k => $"{k.Key} {(k.Value ? "放假" : "补班")}"));
+        }
+        catch { }
+    }
+
+    private void ExitGuardSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        bool on = ExitGuardSwitch.IsOn;
+        try
+        {
+            var app = App.Instance;
+            if (on && (App.IsLiteEdition || !SecurityService.IsEnabled))
+            {
+                _loading = true; ExitGuardSwitch.IsOn = false; _loading = false;
+                ShowNotice("退出 / 卸载验证复用应用锁凭据，请先在下方「安全与加密（应用锁）」中启用应用锁并设置密码。", InfoBarSeverity.Warning);
+                return;
+            }
+            app.Store.Settings.ExitGuardEnabled = on;
+            app.Store.SaveSettings();
+            try { File.WriteAllText(Path.Combine(AppPaths.DataDir, "exit_guard.flag"), on ? "1" : "0"); } catch { }
+            ShowNotice(on ? "已开启退出 / 卸载验证：退出程序与卸载软件时需要验证应用密码 / 个人恢复密钥 / 开发者验证器 TOTP（Windows 关机 / 注销不拦截）。" : "已关闭退出 / 卸载验证。", InfoBarSeverity.Success);
+        }
+        catch (Exception ex) { ShowNotice("保存失败：" + ex.Message, InfoBarSeverity.Error); }
+    }
+
+    private async void UpdateHolidays_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            HolidayStatusText.Text = "正在联网获取法定节假日（当年及次年）…";
+            var (ok, msg) = await HolidayService.RefreshAsync(true);
+            LoadGuardHolidayUi();
+            ShowNotice(msg, ok ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        }
+        catch (Exception ex) { ShowNotice("更新失败：" + ex.Message, InfoBarSeverity.Error); }
+    }
+
+    private void AddHolidayOverride_Click(object sender, RoutedEventArgs e)
+    {
+        string txt = (HolidayDateBox.Text ?? "").Trim();
+        if (!DateOnly.TryParseExact(txt, "yyyy-MM-dd", out var d))
+        {
+            ShowNotice("日期格式应为 yyyy-MM-dd（例如 2026-10-01）。", InfoBarSeverity.Warning);
+            return;
+        }
+        bool off = ((HolidayTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "off") == "off";
+        HolidayService.SetOverride(d, off);
+        HolidayDateBox.Text = "";
+        LoadGuardHolidayUi();
+        ShowNotice($"已修正 {txt} 为{(off ? "法定节假日（放假）" : "调休补班日（上班）")}。", InfoBarSeverity.Success);
+    }
+
+    private void ClearHolidayOverrides_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var k in HolidayService.GetOverrides().Keys.ToList()) HolidayService.RemoveOverride(k);
+        LoadGuardHolidayUi();
+        ShowNotice("已清除全部手动节假日修正。", InfoBarSeverity.Success);
+    }
+
+    private void SaveOnlineAi_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var app = App.Instance;
+            var s = app.Store.Settings;
+            s.OnlineAiEndpoint = (OnlineAiEndpointBox.Text ?? "").Trim();
+            s.OnlineAiModel = (OnlineAiModelBox.Text ?? "").Trim();
+            s.OnlineAiApiKey = (OnlineAiKeyBox.Password ?? "").Trim();
+            app.Store.SaveSettings();
+            ShowNotice("已保存联网 AI 接口设置（仅在内容检测任务选择「联网 AI 视觉识别」时使用）。", InfoBarSeverity.Success);
+        }
+        catch (Exception ex) { ShowNotice("保存失败：" + ex.Message, InfoBarSeverity.Error); }
     }
 
     private void LoadFromStore()
@@ -93,6 +192,7 @@ public sealed partial class SettingsPage : Page
         }
         finally { _loading = false; }
         UpdateSecurityUi();
+        LoadGuardHolidayUi();
     }
 
     private void UpdateSensDesc()

@@ -15,6 +15,9 @@ public static class AppPaths
     public static string LiveRootDir => Path.Combine(BaseDir, "实时检测");
     public static string LiveShotsDir => Path.Combine(LiveRootDir, "截图");
     public static string LiveVideosDir => Path.Combine(LiveRootDir, "录像");
+    public static string ContentRootDir => Path.Combine(BaseDir, "内容检测");
+    public static string ContentShotsDir => Path.Combine(ContentRootDir, "截图");
+    public static string ContentVideosDir => Path.Combine(ContentRootDir, "录像");
     public static string AssetsDir => Path.Combine(BaseDir, "Assets");
     public static string ModelsDir => Path.Combine(BaseDir, "Models");
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");
@@ -25,6 +28,8 @@ public static class AppPaths
     public static string CameraSettingsFile => Path.Combine(DataDir, "camera_settings.json");
     public static string LiveTasksFile => Path.Combine(DataDir, "live_tasks.json");
     public static string LiveHistoryFile => Path.Combine(DataDir, "live_history.json");
+    public static string ContentTasksFile => Path.Combine(DataDir, "content_tasks.json");
+    public static string ContentHistoryFile => Path.Combine(DataDir, "content_history.json");
     public static string AlarmsFile => Path.Combine(DataDir, "alarms.json");
     public static string SecurityFile => Path.Combine(DataDir, "security.json");
     public static string SecurityAlertsFile => Path.Combine(DataDir, "security_alerts.log");
@@ -39,6 +44,8 @@ public static class AppPaths
         Directory.CreateDirectory(CameraVideosDir);
         Directory.CreateDirectory(LiveShotsDir);
         Directory.CreateDirectory(LiveVideosDir);
+        Directory.CreateDirectory(ContentShotsDir);
+        Directory.CreateDirectory(ContentVideosDir);
     }
 
     public static string SafeName(string? name)
@@ -57,6 +64,8 @@ public static class AppPaths
     public static string CameraVideoFolder(string taskName) => Path.Combine(CameraVideosDir, SafeName(taskName));
     public static string LiveShotFolder(string taskName) => Path.Combine(LiveShotsDir, SafeName(taskName));
     public static string LiveVideoFolder(string taskName) => Path.Combine(LiveVideosDir, SafeName(taskName));
+    public static string ContentShotFolder(string taskName) => Path.Combine(ContentShotsDir, SafeName(taskName));
+    public static string ContentVideoFolder(string taskName) => Path.Combine(ContentVideosDir, SafeName(taskName));
     public static string ExportDir => Path.Combine(BaseDir, "导出");
 
     public static string ToRel(string absPath)
@@ -121,6 +130,8 @@ public sealed class Store
     public List<TriggerEvent> CameraHistory { get; private set; } = new();
     public List<LiveTask> LiveTasks { get; private set; } = new();
     public List<TriggerEvent> LiveHistory { get; private set; } = new();
+    public List<ContentTask> ContentTasks { get; private set; } = new();
+    public List<TriggerEvent> ContentHistory { get; private set; } = new();
     public List<AlarmRecord> Alarms { get; private set; } = new();
 
     /// <summary>设置被替换或修改（任意线程）</summary>
@@ -131,6 +142,8 @@ public sealed class Store
     public event Action? CameraHistoryChanged;
     public event Action? LiveTasksChanged;
     public event Action? LiveHistoryChanged;
+    public event Action? ContentTasksChanged;
+    public event Action? ContentHistoryChanged;
     public event Action? AlarmsChanged;
 
     private Store() { }
@@ -151,6 +164,8 @@ public sealed class Store
                 CameraHistory = new List<TriggerEvent>();
                 LiveTasks = new List<LiveTask>();
                 LiveHistory = new List<TriggerEvent>();
+                ContentTasks = new List<ContentTask>();
+                ContentHistory = new List<TriggerEvent>();
                 Alarms = new List<AlarmRecord>();
                 return;
             }
@@ -165,6 +180,8 @@ public sealed class Store
                 CameraHistory = new List<TriggerEvent>();
                 LiveTasks = new List<LiveTask>();
                 LiveHistory = new List<TriggerEvent>();
+                ContentTasks = new List<ContentTask>();
+                ContentHistory = new List<TriggerEvent>();
                 Alarms = new List<AlarmRecord>();
             }
             else
@@ -174,6 +191,8 @@ public sealed class Store
                 CameraHistory = ReadJson<List<TriggerEvent>>(AppPaths.CameraHistoryFile) ?? new List<TriggerEvent>();
                 LiveTasks = ReadJson<List<LiveTask>>(AppPaths.LiveTasksFile) ?? new List<LiveTask>();
                 LiveHistory = ReadJson<List<TriggerEvent>>(AppPaths.LiveHistoryFile) ?? new List<TriggerEvent>();
+                ContentTasks = ReadJson<List<ContentTask>>(AppPaths.ContentTasksFile) ?? new List<ContentTask>();
+                ContentHistory = ReadJson<List<TriggerEvent>>(AppPaths.ContentHistoryFile) ?? new List<TriggerEvent>();
                 Alarms = ReadJson<List<AlarmRecord>>(AppPaths.AlarmsFile) ?? new List<AlarmRecord>();
             }
             if (string.IsNullOrEmpty(Settings.LastMonitorKind)) Settings.LastMonitorKind = "screen";
@@ -227,6 +246,19 @@ public sealed class Store
                 lt.VideoSeconds = Math.Clamp(lt.VideoSeconds <= 0 ? 6 : lt.VideoSeconds, 1, 30);
                 lt.CooldownSeconds = Math.Clamp(lt.CooldownSeconds, 0, 3600);
                 lt.OcclusionThresholdSeconds = Math.Clamp(lt.OcclusionThresholdSeconds < 3 ? 8 : lt.OcclusionThresholdSeconds, 3, 3600);
+                NormalizePeriods(lt.SchedulePeriods);
+            }
+            foreach (var ct in ContentTasks)
+            {
+                if (string.IsNullOrWhiteSpace(ct.Id)) ct.Id = Guid.NewGuid().ToString("N")[..10];
+                ct.CheckIntervalSeconds = Math.Clamp(ct.CheckIntervalSeconds <= 0 ? 5 : ct.CheckIntervalSeconds, 2, 3600);
+                ct.AfterLeaveSeconds = Math.Clamp(ct.AfterLeaveSeconds <= 0 ? 5 : ct.AfterLeaveSeconds, 0, 120);
+                ct.MaxRecordSeconds = Math.Clamp(ct.MaxRecordSeconds <= 0 ? 60 : ct.MaxRecordSeconds, 5, 600);
+                ct.CooldownSeconds = Math.Clamp(ct.CooldownSeconds, 0, 3600);
+                ct.SiteBlacklist ??= "";
+                ct.AppBlacklist ??= "";
+                ct.EntertainmentKeywords ??= "";
+                NormalizePeriods(ct.SchedulePeriods);
             }
             foreach (var a in Alarms)
             {
@@ -245,6 +277,19 @@ public sealed class Store
     }
 
     private static int NormalizeBehaviorFlags(int flags) => flags & (int)BehaviorFlags.All;
+
+    private static void NormalizePeriods(List<CameraSchedulePeriod>? periods)
+    {
+        if (periods == null) return;
+        periods.RemoveAll(p => p == null);
+        foreach (var p in periods)
+        {
+            p.Start = CameraSchedulePeriod.TryParseMinutes(p.Start, out _) ? p.Start : "08:00";
+            p.Stop = CameraSchedulePeriod.TryParseMinutes(p.Stop, out _) ? p.Stop : "18:00";
+            if (p.Days == null || p.Days.Length != 7) p.Days = new[] { true, true, true, true, true, true, true };
+            if (!p.Days.Any(d => d)) p.Days = new[] { true, true, true, true, true, true, true };
+        }
+    }
 
     private static void NormalizeCameraSchedule(CameraTask ct)
     {
@@ -620,6 +665,115 @@ public sealed class Store
     public int CountLiveEventsForTask(string taskId)
     {
         lock (_lock) return LiveHistory.Count(x => x.TaskId == taskId);
+    }
+
+    // ---------------- 内容检测任务与历史（教室监控 → 内容检测） ----------------
+
+    public void SaveContentTasks()
+    {
+        lock (_lock) WriteJson(AppPaths.ContentTasksFile, ContentTasks);
+        ContentTasksChanged?.Invoke();
+    }
+
+    public void SaveContentHistory()
+    {
+        lock (_lock) WriteJson(AppPaths.ContentHistoryFile, ContentHistory);
+        ContentHistoryChanged?.Invoke();
+    }
+
+    public List<ContentTask> SnapshotContentTasks()
+    {
+        lock (_lock) return ContentTasks.Select(t => t.Clone()).ToList();
+    }
+
+    public ContentTask? FindContentTask(string id)
+    {
+        lock (_lock) return ContentTasks.FirstOrDefault(t => t.Id == id)?.Clone();
+    }
+
+    public void AddOrUpdateContentTask(ContentTask task)
+    {
+        string? oldName = null;
+        lock (_lock)
+        {
+            var idx = ContentTasks.FindIndex(t => t.Id == task.Id);
+            if (idx >= 0) { oldName = ContentTasks[idx].Name; ContentTasks[idx] = task.Clone(); }
+            else ContentTasks.Add(task.Clone());
+            WriteJson(AppPaths.ContentTasksFile, ContentTasks);
+        }
+        if (oldName != null && !string.Equals(oldName, task.Name, StringComparison.Ordinal))
+        {
+            if (!string.Equals(AppPaths.SafeName(oldName), AppPaths.SafeName(task.Name), StringComparison.Ordinal))
+            {
+                foreach (var root in new[] { AppPaths.ContentShotsDir, AppPaths.ContentVideosDir })
+                {
+                    var oldDir = Path.Combine(root, AppPaths.SafeName(oldName));
+                    var newDir = Path.Combine(root, AppPaths.SafeName(task.Name));
+                    if (Directory.Exists(oldDir) && !Directory.Exists(newDir)) { try { Directory.Move(oldDir, newDir); } catch { } }
+                }
+            }
+            bool changed = false;
+            lock (_lock)
+            {
+                foreach (var ev in ContentHistory) if (ev.TaskId == task.Id) { ev.TaskName = task.Name; changed = true; }
+                if (changed) WriteJson(AppPaths.ContentHistoryFile, ContentHistory);
+            }
+        }
+        ContentTasksChanged?.Invoke();
+    }
+
+    public void DeleteContentTask(string taskId, bool removeFiles)
+    {
+        string? name = null;
+        lock (_lock)
+        {
+            var t = ContentTasks.FirstOrDefault(x => x.Id == taskId);
+            if (t == null) return;
+            name = t.Name;
+            ContentTasks.Remove(t);
+            WriteJson(AppPaths.ContentTasksFile, ContentTasks);
+            if (removeFiles)
+            {
+                ContentHistory.RemoveAll(e => e.TaskId == taskId);
+                WriteJson(AppPaths.ContentHistoryFile, ContentHistory);
+                Alarms.RemoveAll(a => a.Source == "content" && a.TaskId == taskId);
+                WriteJson(AppPaths.AlarmsFile, Alarms);
+            }
+        }
+        if (removeFiles && name != null)
+        {
+            try { if (Directory.Exists(AppPaths.ContentShotFolder(name))) Directory.Delete(AppPaths.ContentShotFolder(name), true); } catch { }
+            try { if (Directory.Exists(AppPaths.ContentVideoFolder(name))) Directory.Delete(AppPaths.ContentVideoFolder(name), true); } catch { }
+        }
+        ContentTasksChanged?.Invoke();
+        if (removeFiles) { ContentHistoryChanged?.Invoke(); AlarmsChanged?.Invoke(); }
+    }
+
+    public void AddContentEvent(TriggerEvent ev)
+    {
+        lock (_lock)
+        {
+            ContentHistory.Insert(0, ev);
+            if (ContentHistory.Count > 3000) ContentHistory.RemoveRange(3000, ContentHistory.Count - 3000);
+            WriteJson(AppPaths.ContentHistoryFile, ContentHistory);
+        }
+        ContentHistoryChanged?.Invoke();
+    }
+
+    public void RemoveContentEvent(string eventId)
+    {
+        bool changed;
+        lock (_lock)
+        {
+            changed = ContentHistory.RemoveAll(e => e.Id == eventId) > 0;
+            if (changed) WriteJson(AppPaths.ContentHistoryFile, ContentHistory);
+        }
+        if (changed) ContentHistoryChanged?.Invoke();
+    }
+
+    public List<TriggerEvent> SnapshotContentHistory()
+    {
+        lock (_lock) return ContentHistory.Select(CloneEvent).ToList();
     }
 
     public void AddAlarm(AlarmRecord alarm)

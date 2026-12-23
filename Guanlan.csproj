@@ -18,8 +18,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.2.0</Version>
-    <AssemblyTitle>Guanlan Vigil</AssemblyTitle>
+    <Version>1.2.1</Version>
+    <!-- 任务管理器“描述”列显示的名称（自定义描述：教室监控；产品名仍为 Guanlan Vigil） -->
+    <AssemblyTitle>教室监控</AssemblyTitle>
     <Product>Guanlan Vigil</Product>
     <Company>Vigil Dev Team</Company>
     <Copyright>Copyright © 2026 Vigil Dev Team</Copyright>
@@ -29,7 +30,7 @@
   <!-- 便携精简版（-p:Edition=Lite）：仅包含屏幕监控与历史查看，不含应用锁/加密与摄像头功能 -->
   <PropertyGroup Condition="'$(Edition)'=='Lite'">
     <DefineConstants>$(DefineConstants);LITE_EDITION</DefineConstants>
-    <AssemblyTitle>Guanlan Vigil（便携精简版）</AssemblyTitle>
+    <AssemblyTitle>教室监控（便携精简版）</AssemblyTitle>
     <Product>Guanlan Vigil 便携精简版</Product>
   </PropertyGroup>
 

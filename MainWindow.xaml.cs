@@ -63,13 +63,14 @@ public sealed partial class MainWindow : Window
         UpdateFooter();
         if (App.IsLiteEdition)
         {
-            NavCamera.Visibility = Visibility.Collapsed;
+            NavClassroom.Visibility = Visibility.Collapsed;
             NavLive.Visibility = Visibility.Collapsed;
             NavAlarms.Visibility = Visibility.Collapsed;
         }
         // 主题与亚克力背景：在创建首个页面前确定元素主题，确保页面与后续对话框使用正确配色
         ApplyAppearance();
         RootGrid.ActualThemeChanged += (_, _) => App.Instance?.OnRootThemeChanged();
+        ApplyMainTopMost(App.Instance?.Store.Settings.MainTopMost == true, save: false);
         Nav.SelectedItem = NavScreen;
         try { LockIcon.Source = Ui.LoadBitmap(Path.Combine(AppPaths.AssetsDir, "guanlan_256.png"), 128); } catch { }
         RefreshLockUiTexts();
@@ -451,12 +452,46 @@ public sealed partial class MainWindow : Window
         try { Close(); } catch { }
     }
 
+    private void TitleTopMostToggle_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = TitleTopMostToggle.IsChecked == true;
+        ApplyMainTopMost(on, save: true);
+    }
+
+    public void ApplyMainTopMost(bool on, bool save)
+    {
+        try
+        {
+            if (AppWindow.Presenter is OverlappedPresenter op) op.IsAlwaysOnTop = on;
+        }
+        catch { }
+        try
+        {
+            TitleTopMostToggle.IsChecked = on;
+            TitleTopMostText.Text = on ? "置顶：开" : "置顶：关";
+        }
+        catch { }
+        if (save)
+        {
+            try
+            {
+                var app = App.Instance;
+                if (app != null)
+                {
+                    app.Store.Settings.MainTopMost = on;
+                    app.Store.SaveSettings();
+                }
+            }
+            catch { }
+        }
+    }
     public void NavigateTo(string tag)
     {
         if (App.IsLiteEdition && tag == "camera") tag = "screen";
         var item = tag switch
         {
             "camera" => NavCamera,
+            "content" => NavContent,
             "live" => NavLive,
             "alarms" => NavAlarms,
             "history" => NavHistory,
@@ -482,7 +517,7 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            DispatcherQueue.TryEnqueue(() => app.ExitApp());
+            DispatcherQueue.TryEnqueue(() => _ = app.RequestExitAsync());
         }
     }
 
@@ -494,6 +529,7 @@ public sealed partial class MainWindow : Window
         Type pageType = tag switch
         {
             "camera" => typeof(CameraPage),
+            "content" => typeof(ContentMonitorPage),
             "live" => typeof(LivePage),
             "alarms" => typeof(AlarmPage),
             "history" => typeof(HistoryPage),

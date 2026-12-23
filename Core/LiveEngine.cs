@@ -1029,6 +1029,9 @@ public sealed class LiveEngine : IDisposable
     private readonly Dictionary<string, LiveTaskWorker> _workers = new();
     private readonly List<string> _order = new();
     private bool _disposed;
+    private readonly Dictionary<string, string> _scheduleMarks = new();
+    private CancellationTokenSource? _cts;
+    private Task? _loopTask;
 
     public event Action? StateChanged;
     public event Action<string, PreviewFrame>? PreviewUpdated;
@@ -1159,10 +1162,80 @@ public sealed class LiveEngine : IDisposable
         if (exists) StateChanged?.Invoke();
     }
 
+    // ---------------- 定时计划（多时段 + 法定节假日运行 / 不运行） ----------------
+
+    public void StartLoop()
+    {
+        if (_loopTask != null) return;
+        _cts = new CancellationTokenSource();
+        _loopTask = Task.Run(() => ScheduleLoopAsync(_cts.Token));
+    }
+
+    private async Task ScheduleLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try { CheckSchedules(DateTime.Now); } catch { }
+            try { await Task.Delay(500, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
+        }
+    }
+
+    private static bool SchedInWindow(int nowMin, int targetMin, int windowMinutes)
+    {
+        if (nowMin >= targetMin && nowMin < targetMin + windowMinutes) return true;
+        if (targetMin + windowMinutes > 24 * 60 && nowMin < targetMin + windowMinutes - 24 * 60) return true;
+        return false;
+    }
+
+    private void CheckSchedules(DateTime now)
+    {
+        var tasks = _store.SnapshotLiveTasks();
+        int nowMin = now.Hour * 60 + now.Minute;
+        string dateKey = now.ToString("yyyyMMdd");
+        foreach (var t in tasks)
+        {
+            if (!t.ScheduleEnabled) continue;
+            var periods = t.SchedulePeriods ?? new List<CameraSchedulePeriod>();
+            for (int i = 0; i < periods.Count; i++)
+            {
+                var p = periods[i];
+                if (p == null) continue;
+                if (!CameraSchedulePeriod.TryParseMinutes(p.Start, out int sm) || !CameraSchedulePeriod.TryParseMinutes(p.Stop, out int em)) continue;
+                if (SchedInWindow(nowMin, sm, 2) && HolidayService.IsScheduleDayAllowed(p.Days, now.DayOfWeek, now, p.HolidayRun))
+                {
+                    string key = $"L|{t.Id}|S|{i}", mark = dateKey + "_" + sm;
+                    if (!_scheduleMarks.TryGetValue(key, out var last) || last != mark)
+                    {
+                        _scheduleMarks[key] = mark;
+                        if (!IsTaskRunning(t.Id))
+                        {
+                            var latest = _store.FindLiveTask(t.Id) ?? t;
+                            Start(latest);
+                        }
+                    }
+                }
+                bool overnight = sm > em;
+                var stopDate = overnight ? now.AddDays(-1) : now;
+                if (SchedInWindow(nowMin, em, 2) && HolidayService.IsScheduleDayAllowed(p.Days, stopDate.DayOfWeek, stopDate, p.HolidayRun))
+                {
+                    string key = $"L|{t.Id}|E|{i}", mark = dateKey + "_" + em;
+                    if (!_scheduleMarks.TryGetValue(key, out var last) || last != mark)
+                    {
+                        _scheduleMarks[key] = mark;
+                        bool anyActive = periods.Any(x => x != null && x.IsInWindow(now));
+                        if (IsTaskRunning(t.Id) && !anyActive) Stop(t.Id);
+                    }
+                }
+            }
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
+        try { _cts?.Cancel(); } catch { }
+        try { _loopTask?.Wait(1000); } catch { }
         List<LiveTaskWorker> ws;
         lock (_gate)
         {

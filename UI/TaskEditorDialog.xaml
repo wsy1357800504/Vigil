@@ -229,6 +229,7 @@
                                 <ToggleButton x:Name="DaySun" Content="日" Width="38" Padding="0,6" Checked="Day_Changed" Unchecked="Day_Changed" />
                             </StackPanel>
                         </StackPanel>
+                        <CheckBox x:Name="HolidayRunChk" Content="法定节假日运行（默认不运行；调休补班日按工作日处理）" />
                     </StackPanel>
                 </ContentControl>
                 <TextBlock Text="支持跨夜（开始时间晚于停止时间，例如 22:00 → 次日 06:00）；到点后会自动开始或停止本任务。"

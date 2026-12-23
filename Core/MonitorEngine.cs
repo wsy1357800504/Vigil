@@ -1188,7 +1188,7 @@ public sealed class MonitorEngine : IDisposable
             if (!TryParseHm(t.ScheduleStart, out int sm) || !TryParseHm(t.ScheduleStop, out int em)) continue;
 
             // 开始：在开始分钟（含 2 分钟宽限，避免被录像阻塞错过）触发
-            if (IsWithinWindow(nowMin, sm, 2) && t.IsDayEnabled(now.DayOfWeek))
+            if (IsWithinWindow(nowMin, sm, 2) && HolidayService.IsScheduleDayAllowed(t.ScheduleDays, now.DayOfWeek, now, t.ScheduleHolidayRun))
             {
                 string key = t.Id + "|S";
                 string mark = dateKey + "_" + sm;
@@ -1204,8 +1204,8 @@ public sealed class MonitorEngine : IDisposable
 
             // 停止：普通计划在停止日判断当天；跨夜计划（开始>停止）判断前一天是否为启用日
             bool overnight = sm > em;
-            var stopDay = overnight ? (DayOfWeek)(((int)now.DayOfWeek + 6) % 7) : now.DayOfWeek;
-            if (IsWithinWindow(nowMin, em, 2) && t.IsDayEnabled(stopDay))
+            var stopDate = overnight ? now.AddDays(-1) : now;
+            if (IsWithinWindow(nowMin, em, 2) && HolidayService.IsScheduleDayAllowed(t.ScheduleDays, stopDate.DayOfWeek, stopDate, t.ScheduleHolidayRun))
             {
                 string key = t.Id + "|E";
                 string mark = dateKey + "_" + em;

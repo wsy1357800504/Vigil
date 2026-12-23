@@ -295,6 +295,8 @@ public sealed class MonitorTask
     public string Note { get; set; } = "";
 
     public bool ScheduleEnabled { get; set; }
+    /// <summary>法定节假日是否运行（默认不运行；调休补班日按工作日处理）</summary>
+    public bool ScheduleHolidayRun { get; set; }
     public string ScheduleStart { get; set; } = "09:00";
     public string ScheduleStop { get; set; } = "18:00";
     /// <summary>下标与 DayOfWeek 一致：0=周日, 1=周一 ... 6=周六</summary>
@@ -431,6 +433,91 @@ public sealed class AppSettings
     public bool OnboardingCompleted { get; set; }
     /// <summary>已展示过欢迎页 / 更新亮点页的版本号（App.VersionLabel）：版本变化后首次启动展示本版更新亮点</summary>
     public string LastWelcomeVersion { get; set; } = "";
+
+    /// <summary>主窗口是否置顶（标题栏图钉按钮，记住上次状态）</summary>
+    public bool MainTopMost { get; set; }
+    /// <summary>退出程序 / 卸载需要验证（复用应用锁凭据：密码 / 个人恢复密钥 / 开发者验证器 TOTP）；可选开启</summary>
+    public bool ExitGuardEnabled { get; set; }
+    /// <summary>内容检测·联网 AI 识别接口设置（仅当任务选择联网 AI 识别时使用；选择时会弹窗警告）</summary>
+    public string OnlineAiEndpoint { get; set; } = "";
+    public string OnlineAiModel { get; set; } = "";
+    public string OnlineAiApiKey { get; set; } = "";
+
+    /// <summary>检查更新通道：stable=普通版通道（仅正式版）/ insider=Insider 通道（含内测版）</summary>
+    public string UpdateChannel { get; set; } = "stable";
+}
+
+/// <summary>内容检测的录像来源：自带摄像头（自行选择本机摄像头）或联动教室监控·摄像头检测任务（沿用其摄像头参数）</summary>
+public enum ContentRecordMode
+{
+    OwnCamera,
+    LinkedCameraTask
+}
+
+/// <summary>疑似娱乐网站的识别方式</summary>
+public enum EntertainmentRecognitionMode
+{
+    /// <summary>规则判定（离线：窗口标题 / 地址栏 URL / 进程名 / OCR 关键词）</summary>
+    RuleOnly,
+    /// <summary>规则 + 定时截屏 OCR 文字识别（离线）</summary>
+    RuleWithOcr,
+    /// <summary>调用联网 AI 视觉接口判断（需配置接口；选择时弹出联网警告）</summary>
+    OnlineAi
+}
+
+/// <summary>教室监控·内容检测任务：网站/软件黑名单命中或疑似娱乐网站时，自动截屏并按所选方式同步摄像头录像，写入报警与事件历史</summary>
+public sealed class ContentTask
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..10];
+    public string Name { get; set; } = "内容检测任务";
+
+    // 黑名单识别方式（用户可自选；内置常见预设可编辑）
+    public bool ScanWindowTitle { get; set; } = true;
+    public bool ScanProcessName { get; set; } = true;
+    public bool ScanBrowserUrl { get; set; } = true;
+    public bool ScanOcr { get; set; } = true;
+    public bool UseBuiltinPresets { get; set; } = true;
+    /// <summary>网站黑名单（每行一个域名或关键词）</summary>
+    public string SiteBlacklist { get; set; } = "";
+    /// <summary>软件黑名单（每行一个进程名或窗口标题关键词）</summary>
+    public string AppBlacklist { get; set; } = "";
+
+    // 娱乐网站识别
+    public EntertainmentRecognitionMode RecognitionMode { get; set; } = EntertainmentRecognitionMode.RuleOnly;
+    /// <summary>定时检测间隔（秒，2–3600）</summary>
+    public int CheckIntervalSeconds { get; set; } = 5;
+    /// <summary>用户追加的娱乐网站关键词（每行一个）</summary>
+    public string EntertainmentKeywords { get; set; } = "";
+
+    // 触发动作
+    public bool CaptureScreenshot { get; set; } = true;
+    public bool RecordCamera { get; set; } = true;
+    public ContentRecordMode RecordMode { get; set; } = ContentRecordMode.OwnCamera;
+    public int CameraIndex { get; set; } = 0;
+    public string CameraName { get; set; } = "摄像头 1";
+    public int RequestedWidth { get; set; }
+    public int RequestedHeight { get; set; }
+    public bool MirrorHorizontal { get; set; }
+    public string LinkedCameraTaskId { get; set; } = "";
+    public int AfterLeaveSeconds { get; set; } = 5;
+    public int MaxRecordSeconds { get; set; } = 60;
+    public int CooldownSeconds { get; set; } = 30;
+    public bool SoundEnabled { get; set; } = true;
+    public bool NotificationEnabled { get; set; } = true;
+    public bool AlarmRecordEnabled { get; set; } = true;
+
+    // 定时（法定节假日默认不运行，可勾选运行；调休补班日按工作日）
+    public bool ScheduleEnabled { get; set; }
+    public List<CameraSchedulePeriod> SchedulePeriods { get; set; } = new();
+    public string Note { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public ContentTask Clone()
+    {
+        var t = (ContentTask)MemberwiseClone();
+        t.SchedulePeriods = (SchedulePeriods ?? new()).Select(p => p.Clone()).ToList();
+        return t;
+    }
 }
 
 public enum CameraDetectionMode
@@ -453,12 +540,27 @@ public enum LowLightMode
 }
 
 /// <summary>摄像头任务的一个定时时段（开始时间、停止时间与生效星期；支持跨夜，如 18:00 → 次日 08:00）</summary>
+/// <summary>法定节假日判定钩子（由 App 启动时注入 HolidayService.IsScheduleDayAllowed；模型层保持独立可测试）</summary>
+public static class ScheduleHoliday
+{
+    public static Func<DateTime, bool[], bool, bool>? DayAllowed { get; set; }
+}
+
 public sealed class CameraSchedulePeriod
 {
     public string Start { get; set; } = "08:00";
     public string Stop { get; set; } = "18:00";
     /// <summary>下标与 DayOfWeek 一致：0=周日, 1=周一 ... 6=周六</summary>
     public bool[] Days { get; set; } = { true, true, true, true, true, true, true };
+    /// <summary>法定节假日是否运行（默认不运行；调休补班日按工作日处理）</summary>
+    public bool HolidayRun { get; set; }
+
+    public CameraSchedulePeriod Clone()
+    {
+        var p = (CameraSchedulePeriod)MemberwiseClone();
+        p.Days = (Days ?? new[] { true, true, true, true, true, true, true }).ToArray();
+        return p;
+    }
 
     public bool IsDayEnabled(DayOfWeek day)
     {
@@ -483,11 +585,12 @@ public sealed class CameraSchedulePeriod
     {
         if (!TryParseMinutes(Start, out int sm) || !TryParseMinutes(Stop, out int em)) return false;
         int nowMin = now.Hour * 60 + now.Minute;
+        bool DayOk(DateTime dt) => ScheduleHoliday.DayAllowed?.Invoke(dt, Days ?? new[] { true, true, true, true, true, true, true }, HolidayRun) ?? IsDayEnabled(dt.DayOfWeek);
         if (sm <= em)
-            return nowMin >= sm && nowMin < em && IsDayEnabled(now.DayOfWeek);
+            return nowMin >= sm && nowMin < em && DayOk(now);
         // 跨夜：开始日 sm–24:00 与次日 00:00–em
-        if (nowMin >= sm) return IsDayEnabled(now.DayOfWeek);
-        if (nowMin < em) return IsDayEnabled((DayOfWeek)(((int)now.DayOfWeek + 6) % 7));
+        if (nowMin >= sm) return DayOk(now);
+        if (nowMin < em) return DayOk(now.AddDays(-1));
         return false;
     }
 
@@ -503,13 +606,6 @@ public sealed class CameraSchedulePeriod
         }
         bool overnight = TryParseMinutes(Start, out int sm) && TryParseMinutes(Stop, out int em) && sm > em;
         return $"{daysText} {Start} → {(overnight ? "次日 " : "")}{Stop}";
-    }
-
-    public CameraSchedulePeriod Clone()
-    {
-        var p = (CameraSchedulePeriod)MemberwiseClone();
-        p.Days = (bool[])(Days ?? new[] { true, true, true, true, true, true, true }).Clone();
-        return p;
     }
 }
 
@@ -667,6 +763,11 @@ public sealed class LiveTask
 
     public bool OcclusionCheckEnabled { get; set; } = true;
     public int OcclusionThresholdSeconds { get; set; } = 8;
+
+    /// <summary>定时自动开始 / 停止（多时段，每时段可选法定节假日运行 / 不运行）</summary>
+    public bool ScheduleEnabled { get; set; }
+    public List<CameraSchedulePeriod> SchedulePeriods { get; set; } = new();
+
     public string Note { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
@@ -706,7 +807,12 @@ public sealed class LiveTask
         return parts.Count == 0 ? "未启用检测" : string.Join(" + ", parts);
     }
 
-    public LiveTask Clone() => (LiveTask)MemberwiseClone();
+    public LiveTask Clone()
+    {
+        var t = (LiveTask)MemberwiseClone();
+        t.SchedulePeriods = (SchedulePeriods ?? new()).Select(p => p.Clone()).ToList();
+        return t;
+    }
 }
 
 /// <summary>报警记录（报警信息板块；汇总屏幕/摄像头/实时检测的行为与监测提醒）</summary>
@@ -727,10 +833,10 @@ public sealed class AlarmRecord
     public DateTime? AcknowledgedAt { get; set; }
 
     [JsonIgnore]
-    public string SourceLabel => Source switch { "camera" => "摄像头监控", "live" => "实时检测", _ => "屏幕监控" };
+    public string SourceLabel => Source switch { "camera" => "摄像头检测", "live" => "实时检测", "content" => "内容检测", _ => "屏幕监控" };
 
     [JsonIgnore]
-    public string CategoryLabel => Category == "Alert" ? "监测提醒" : Category == "Person" ? "发现人员" : BehaviorUtil.Label(Category);
+    public string CategoryLabel => Category == "Alert" ? "监测提醒" : Category == "Person" ? "发现人员" : (Category == "Content" || Category == "Entertainment" || Category == "Blacklist") ? (Category == "Entertainment" ? "疑似娱乐网站" : "黑名单命中") : BehaviorUtil.Label(Category);
 }
 
 /// <summary>摄像头分区的独立设置（目前仅记录上次使用的摄像头任务）</summary>

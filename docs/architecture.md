@@ -47,6 +47,19 @@ Guanlan/
 - **初始设置**：`App.MaybeShowWelcome()` 在首次使用（`OnboardingCompleted=false`）时显示 6 步完整向导，版本变化时只显示「更新亮点」页，向导显示期间隐藏主窗口，关闭后再显示；`ProjectInfo.CurrentHighlights` 提供当前版本亮点，`ProjectInfo.Changelog` 同时驱动「更新日志」页（当前版本以「当前版本」徽标显示，历史工程版 / 内测版通过 `Tag` 显示标签）。
 - **主题切换**：主窗口主题变化后 `App.ApplyAppearance(reloadPage: true)` 重建当前页面（代码侧画刷与 `ThemeResource` 一致刷新），并同步悬浮窗 / 实时预览窗口与系统托盘外观。
 
+## 教室监控 · 内容检测引擎（ContentEngine）
+
+- `ContentEngine` / `ContentEngine.Worker` 与 `CameraEngine` 并列：内容检测任务按 `CheckIntervalSeconds` 周期运行；每次检查读取前台窗口标题、进程名，并在需要时对全屏截图执行 Windows 自带 OCR（`Windows.Media.Ocr`，中文语言包），匹配窗口标题 / 进程名 / 浏览器地址栏 URL / OCR 文字中的网站或软件黑名单，并按 `RecognitionMode`（规则判定 / 规则+定时 OCR / 联网 AI 视觉接口）判断疑似娱乐网站。
+- 命中时保存屏幕截图到 `内容检测\截图\任务名\`，并在后台线程用 OpenCV `VideoCapture` 打开任务摄像头（自带或联动摄像头检测任务的参数）写入 `内容检测\录像\任务名\*.mp4`（离开命中后延时停止、有最长时长限制）；事件写入 `content_history.json` 与 `alarms.json`（来源 `content`）。
+- 并发约束：内容检测与屏幕监控互斥（启动一方会停止另一方），可与摄像头检测、实时检测同时运行；摄像头检测可与所有功能同时运行（同一物理摄像头仍互斥）。
+- 定时：内容检测 / 摄像头检测 / 实时检测 / 屏幕监控共用 `HolidayService.IsScheduleDayAllowed` 判定——法定放假日按该时段 `HolidayRun` 选项（默认不运行），调休补班日按工作日处理；`App` 启动时把该函数注入 `ScheduleHoliday.DayAllowed` 供 `CameraSchedulePeriod.IsInWindow` 使用。
+
+## 法定节假日、检查更新与看门狗服务
+
+- `HolidayService`：内置 2026–2027 节假日表 + `数据\holidays.json` 缓存（jsDelivr 优先、GitHub API content 兜底）；`数据\holiday_overrides.json` 保存手动修正；`App` 启动后台刷新。
+- `UpdateService`：并行请求 Gitee Releases（`gitee.com/api/v5/repos/wsy1357800504/waking-vigil/releases`）、GitHub Releases 与 Gitee tags；通道过滤（stable 仅正式版，insider 含 insider 预发布），同版本优先 Gitee 安装包；`VersionKey` 负责版本比较；`DownloadInstallerAsync` 下载安装包到 `%TEMP%\GuanlanVigilUpdate` 并按 `SHA256SUMS.txt` 校验。
+- `ExitGuardDialog` / `ExitGuardWindow`：退出与卸载验证（复用 `SecurityService.VerifyCredential` 的密码 / 恢复密钥 / TOTP）；`Guanlan.exe --verify-exit-guard` 供卸载程序调用，`数据\exit_guard.flag` 记录是否开启。
+- `GuardService` 与独立程序 `GuanlanGuard.exe`：Windows 服务 `GuanlanVigilGuard`（LocalSystem，自动启动，`WTSQueryUserToken` + `CreateProcessAsUser` 在活动会话以 High 优先级启动 `Guanlan.exe --minimized`）；主程序退出前写入 `C:\ProgramData\GuanlanVigilGuard\allow_exit.flag`，服务消费后不重启；`no_autostart.flag` 控制开机是否自动拉起；任务管理器「描述」由 csproj `AssemblyTitle` 自定义为「教室监控」。
 ## 三类监控引擎
 
 | 引擎 | 并发模型 | 互斥关系 |

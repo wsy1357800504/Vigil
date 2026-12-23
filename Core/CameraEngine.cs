@@ -364,7 +364,7 @@ public sealed class CameraEngine : IDisposable
                 if (!CameraSchedulePeriod.TryParseMinutes(p.Start, out int sm) || !CameraSchedulePeriod.TryParseMinutes(p.Stop, out int em)) continue;
 
                 // 开始：时段开始日的 [sm, sm+2) 分钟窗口内触发一次（每个时段单独记录，多个时段互不影响）
-                if (IsWithinWindow(nowMin, sm, 2) && p.IsDayEnabled(now.DayOfWeek))
+                if (IsWithinWindow(nowMin, sm, 2) && HolidayService.IsScheduleDayAllowed(p.Days, now.DayOfWeek, now, p.HolidayRun))
                 {
                     string key = $"C|{t.Id}|S|{i}";
                     string mark = dateKey + "_" + sm;
@@ -383,8 +383,8 @@ public sealed class CameraEngine : IDisposable
 
                 // 停止：跨夜时段的停止日按开始日的次日判断
                 bool overnight = sm > em;
-                var stopDay = overnight ? (DayOfWeek)(((int)now.DayOfWeek + 6) % 7) : now.DayOfWeek;
-                if (IsWithinWindow(nowMin, em, 2) && p.IsDayEnabled(stopDay))
+                var stopDate = overnight ? now.AddDays(-1) : now; var stopDay = stopDate.DayOfWeek;
+                if (IsWithinWindow(nowMin, em, 2) && HolidayService.IsScheduleDayAllowed(p.Days, stopDay, stopDate, p.HolidayRun))
                 {
                     string key = $"C|{t.Id}|E|{i}";
                     string mark = dateKey + "_" + em;

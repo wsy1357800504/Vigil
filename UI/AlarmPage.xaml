@@ -30,6 +30,7 @@
                 <ComboBoxItem Content="屏幕监控" Tag="screen" />
                 <ComboBoxItem Content="摄像头监控" Tag="camera" />
                 <ComboBoxItem Content="实时检测" Tag="live" />
+                    <ComboBoxItem Content="内容检测" Tag="content" />
             </ComboBox>
             <ComboBox x:Name="CategoryFilter" MinWidth="170" SelectionChanged="Filter_Changed">
                 <ComboBoxItem Content="全部行为/类别" Tag="" />

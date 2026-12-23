@@ -18,7 +18,7 @@ public sealed partial class HistoryPage : Page
     private int _displayLimit = 60;
     private string _selectedFilterId = "";
     private string _selectedBehavior = "";
-    private string _mode = "screen"; // "screen" | "camera" | "live"
+    private string _mode = "screen"; // "screen" | "camera" | "live" | "content"
 
     public HistoryPage()
     {
@@ -29,6 +29,8 @@ public sealed partial class HistoryPage : Page
             BehaviorFilter.Items.Add(new ComboBoxItem { Content = "全部行为/类别", Tag = "" });
             BehaviorFilter.Items.Add(new ComboBoxItem { Content = "监测提醒（遮挡/离线/断流）", Tag = "Alert" });
             BehaviorFilter.Items.Add(new ComboBoxItem { Content = "发现人员", Tag = "Person" });
+            BehaviorFilter.Items.Add(new ComboBoxItem { Content = "内容检测 · 疑似娱乐网站", Tag = "Entertainment" });
+            BehaviorFilter.Items.Add(new ComboBoxItem { Content = "内容检测 · 黑名单命中", Tag = "Blacklist" });
             foreach (var (_, key, label) in BehaviorUtil.Categories)
                 BehaviorFilter.Items.Add(new ComboBoxItem { Content = "行为 · " + label, Tag = key });
             BehaviorFilter.SelectedIndex = 0;
@@ -38,6 +40,7 @@ public sealed partial class HistoryPage : Page
         {
             ModeCameraBtn.Visibility = Visibility.Collapsed;
             ModeLiveBtn.Visibility = Visibility.Collapsed;
+            ModeContentBtn.Visibility = Visibility.Collapsed;
             OpenPkgButton.Visibility = Visibility.Collapsed;
             SummaryText.Text = "屏幕监控触发记录；可回放短视频、查看截图并导出证据包。";
         }
@@ -64,6 +67,8 @@ public sealed partial class HistoryPage : Page
                 app.Store.CameraTasksChanged += OnExternalChange;
                 app.Store.LiveHistoryChanged += OnExternalChange;
                 app.Store.LiveTasksChanged += OnExternalChange;
+                app.Store.ContentHistoryChanged += OnExternalChange;
+                app.Store.ContentTasksChanged += OnExternalChange;
             }
         }
         if (!App.IsLiteEdition && app.PendingHistoryKind == "camera")
@@ -78,11 +83,11 @@ public sealed partial class HistoryPage : Page
             _selectedFilterId = app.PendingLiveHistoryFilter;
             app.PendingLiveHistoryFilter = "";
         }
-        else if (app.PendingHistoryKind == "screen")
+        else if (!App.IsLiteEdition && app.PendingHistoryKind == "content")
         {
-            _mode = "screen";
-            _selectedFilterId = app.PendingHistoryFilter;
-            app.PendingHistoryFilter = "";
+            _mode = "content";
+            _selectedFilterId = app.PendingContentHistoryFilter;
+            app.PendingContentHistoryFilter = "";
         }
         app.PendingHistoryKind = "";
         if (App.IsLiteEdition) _mode = "screen";
@@ -101,6 +106,8 @@ public sealed partial class HistoryPage : Page
         app.Store.CameraTasksChanged -= OnExternalChange;
         app.Store.LiveHistoryChanged -= OnExternalChange;
         app.Store.LiveTasksChanged -= OnExternalChange;
+        app.Store.ContentHistoryChanged -= OnExternalChange;
+        app.Store.ContentTasksChanged -= OnExternalChange;
     }
 
     private void OnExternalChange()
@@ -114,15 +121,17 @@ public sealed partial class HistoryPage : Page
         if (ModeScreenBtn != null) ModeScreenBtn.IsChecked = _mode == "screen";
         if (ModeCameraBtn != null) ModeCameraBtn.IsChecked = _mode == "camera";
         if (ModeLiveBtn != null) ModeLiveBtn.IsChecked = _mode == "live";
+        if (ModeContentBtn != null) ModeContentBtn.IsChecked = _mode == "content";
     }
 
     private void ModeScreen_Click(object sender, RoutedEventArgs e) => SwitchMode("screen");
     private void ModeCamera_Click(object sender, RoutedEventArgs e) => SwitchMode("camera");
     private void ModeLive_Click(object sender, RoutedEventArgs e) => SwitchMode("live");
+    private void ModeContent_Click(object sender, RoutedEventArgs e) => SwitchMode("content");
 
     private void SwitchMode(string mode)
     {
-        _mode = App.IsLiteEdition ? "screen" : (mode == "camera" || mode == "live" ? mode : "screen");
+        _mode = App.IsLiteEdition ? "screen" : (mode == "camera" || mode == "live" || mode == "content" ? mode : "screen");
         _selectedFilterId = "";
         _displayLimit = 60;
         NoticeBar.IsOpen = false;
@@ -151,7 +160,10 @@ public sealed partial class HistoryPage : Page
         var store = App.Instance.Store;
         bool camera = _mode == "camera";
         bool live = _mode == "live";
-        var names = live
+        bool content = _mode == "content";
+        var names = content
+            ? store.SnapshotContentTasks().Select(t => (t.Id, t.Name)).ToList()
+            : live
             ? store.SnapshotLiveTasks().Select(t => (t.Id, t.Name)).ToList()
             : camera
                 ? store.SnapshotCameraTasks().Select(t => (t.Id, t.Name)).ToList()
@@ -163,7 +175,7 @@ public sealed partial class HistoryPage : Page
         try
         {
             TaskFilter.Items.Clear();
-            TaskFilter.Items.Add(new ComboBoxItem { Content = live ? "全部实时检测任务" : camera ? "全部摄像头任务" : "全部屏幕任务", Tag = "" });
+            TaskFilter.Items.Add(new ComboBoxItem { Content = live ? "全部实时检测任务" : content ? "全部内容检测任务" : camera ? "全部摄像头任务" : "全部屏幕任务", Tag = "" });
             int selectedIndex = 0, idx = 1;
             foreach (var t in names)
             {
@@ -212,20 +224,21 @@ public sealed partial class HistoryPage : Page
         var store = App.Instance.Store;
         bool camera = _mode == "camera";
         bool live = _mode == "live";
-        var all = live ? store.SnapshotLiveHistory() : camera ? store.SnapshotCameraHistory() : store.SnapshotHistory();
+        bool content = _mode == "content";
+        var all = content ? store.SnapshotContentHistory() : live ? store.SnapshotLiveHistory() : camera ? store.SnapshotCameraHistory() : store.SnapshotHistory();
         var list = string.IsNullOrEmpty(_selectedFilterId) ? all : all.Where(ev => ev.TaskId == _selectedFilterId).ToList();
         if (list.Count == 0)
         {
-            ShowNotice(live ? "当前筛选下没有可导出的实时检测记录。" : camera ? "当前筛选下没有可导出的摄像头记录。" : "当前筛选下没有可导出的屏幕记录。", InfoBarSeverity.Warning);
+            ShowNotice(content ? "当前筛选下没有可导出的内容检测记录。" : live ? "当前筛选下没有可导出的实时检测记录。" : camera ? "当前筛选下没有可导出的摄像头记录。" : "当前筛选下没有可导出的屏幕记录。", InfoBarSeverity.Warning);
             return;
         }
         string label;
         if (string.IsNullOrEmpty(_selectedFilterId))
-            label = live ? "全部实时检测" : camera ? "全部摄像头" : "全部任务";
+            label = content ? "全部内容检测" : live ? "全部实时检测" : camera ? "全部摄像头" : "全部任务";
         else
-            label = live ? (store.FindLiveTask(_selectedFilterId)?.Name ?? "实时检测任务")
+            label = content ? (store.FindContentTask(_selectedFilterId)?.Name ?? "内容检测任务")
                 : camera ? (store.FindCameraTask(_selectedFilterId)?.Name ?? "摄像头任务") : (store.FindTask(_selectedFilterId)?.Name ?? "任务");
-        string prefix = live ? "实时检测证据包" : camera ? "摄像头证据包" : "Guanlan Vigil证据包";
+        string prefix = content ? "内容检测证据包" : live ? "实时检测证据包" : camera ? "摄像头证据包" : "Guanlan Vigil证据包";
 
         bool encrypted = false;
         string? passphrase = null;
@@ -332,7 +345,8 @@ public sealed partial class HistoryPage : Page
         var settings = store.Settings;
         bool camera = _mode == "camera";
         bool live = _mode == "live";
-        var all = live ? store.SnapshotLiveHistory() : camera ? store.SnapshotCameraHistory() : store.SnapshotHistory();
+        bool content = _mode == "content";
+        var all = content ? store.SnapshotContentHistory() : live ? store.SnapshotLiveHistory() : camera ? store.SnapshotCameraHistory() : store.SnapshotHistory();
         IEnumerable<TriggerEvent> query = all;
         if (!string.IsNullOrEmpty(_selectedFilterId)) query = query.Where(ev => ev.TaskId == _selectedFilterId);
         if (!string.IsNullOrEmpty(_selectedBehavior))
@@ -344,10 +358,10 @@ public sealed partial class HistoryPage : Page
         }
         var filtered = query.ToList();
 
-        string filterName = live ? "全部实时检测任务" : camera ? "全部摄像头任务" : "全部屏幕任务";
+        string filterName = live ? "全部实时检测任务" : content ? "全部内容检测任务" : camera ? "全部摄像头任务" : "全部屏幕任务";
         if (!string.IsNullOrEmpty(_selectedFilterId))
         {
-            var name = live ? store.FindLiveTask(_selectedFilterId)?.Name : camera ? store.FindCameraTask(_selectedFilterId)?.Name : store.FindTask(_selectedFilterId)?.Name;
+            var name = content ? store.FindContentTask(_selectedFilterId)?.Name : live ? store.FindLiveTask(_selectedFilterId)?.Name : camera ? store.FindCameraTask(_selectedFilterId)?.Name : store.FindTask(_selectedFilterId)?.Name;
             if (name != null) filterName = name;
         }
         if (!string.IsNullOrEmpty(_selectedBehavior))
@@ -367,8 +381,8 @@ public sealed partial class HistoryPage : Page
             EmptyHint.Text = !string.IsNullOrEmpty(_selectedBehavior)
                 ? "当前筛选下没有该行为类别的记录。"
                 : string.IsNullOrEmpty(_selectedFilterId)
-                    ? (live ? "开始实时检测后，检测到人员/危险行为或画面异常时会在这里生成记录。" : camera ? "开始摄像头监控后，检测到画面移动/人员或画面异常时会在这里生成记录。" : "开始屏幕监控后，检测到人员或画面变化时会自动生成记录。")
-                    : (live ? "该实时检测任务还没有触发记录。" : camera ? "该摄像头任务还没有触发记录。" : "该任务还没有触发记录。");
+                    ? (content ? "开始内容检测后，黑名单命中或疑似娱乐网站时会在这里生成记录。" : live ? "开始实时检测后，检测到人员/危险行为或画面异常时会在这里生成记录。" : camera ? "开始摄像头检测后，检测到画面移动/人员或画面异常时会在这里生成记录。" : "开始屏幕监控后，检测到人员或画面变化时会自动生成记录。")
+                    : (content ? "该内容检测任务还没有触发记录。" : live ? "该实时检测任务还没有触发记录。" : camera ? "该摄像头任务还没有触发记录。" : "该任务还没有触发记录。");
             return;
         }
         EmptyState.Visibility = Visibility.Collapsed;
@@ -512,7 +526,7 @@ public sealed partial class HistoryPage : Page
         removeBtn.Foreground = Ui.Bad;
         removeBtn.Click += (_, _) =>
         {
-            if (_mode == "camera") App.Instance.Store.RemoveCameraEvent(ev.Id);
+            if (_mode == "content") App.Instance.Store.RemoveContentEvent(ev.Id);
             else if (_mode == "live") App.Instance.Store.RemoveLiveEvent(ev.Id);
             else App.Instance.Store.RemoveEvent(ev.Id);
             ShowNotice("已移除该条历史记录（已保存的截图/视频文件仍保留，可在清理时自动删除）。");

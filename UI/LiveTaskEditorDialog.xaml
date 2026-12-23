@@ -94,6 +94,24 @@
                 </ContentControl>
             </StackPanel>
 
+            <StackPanel Spacing="6">
+                <TextBlock Text="定时自动开始 / 停止（法定节假日默认不运行；调休补班日按工作日处理）" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource TextBodyBrush}" />
+                <ToggleSwitch x:Name="ScheduleSwitch" Header="启用定时" OnContent="开启" OffContent="关闭" Toggled="ScheduleSwitch_Toggled" />
+                <ContentControl x:Name="SchedulePanel" IsEnabled="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBox x:Name="SchStartBox" Header="开始时间（HH:mm）" Width="130" PlaceholderText="08:00" />
+                            <TextBox x:Name="SchStopBox" Header="停止时间（HH:mm）" Width="130" PlaceholderText="18:00" />
+                            <CheckBox x:Name="SchHolidayChk" Content="法定节假日运行" VerticalAlignment="Bottom" Margin="8,0,0,4" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <CheckBox x:Name="SchMon" Content="周一" /><CheckBox x:Name="SchTue" Content="周二" /><CheckBox x:Name="SchWed" Content="周三" />
+                            <CheckBox x:Name="SchThu" Content="周四" /><CheckBox x:Name="SchFri" Content="周五" /><CheckBox x:Name="SchSat" Content="周六" /><CheckBox x:Name="SchSun" Content="周日" />
+                        </StackPanel>
+                    </StackPanel>
+                </ContentControl>
+            </StackPanel>
+
             <TextBox x:Name="NoteBox" Header="备注（可选，会记录到事件中）" PlaceholderText="例如：教室后门海康摄像头" MaxLength="100" />
             <TextBlock x:Name="ValidationText" Foreground="{ThemeResource BadBrush}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" />
         </StackPanel>

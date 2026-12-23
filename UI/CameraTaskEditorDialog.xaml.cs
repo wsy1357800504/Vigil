@@ -25,6 +25,7 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
         public TimePicker StartPicker = null!;
         public TimePicker StopPicker = null!;
         public ToggleButton[] DayButtons = Array.Empty<ToggleButton>();
+        public CheckBox HolidayChk = null!;
     }
     private List<CameraDeviceInfo> _cameras = new();
     private int _selectedCameraIndex;
@@ -354,6 +355,8 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             daysRow.Children.Add(b);
         }
         sp.Children.Add(daysRow);
+        ed.HolidayChk = new CheckBox { Content = "法定节假日运行（默认不运行；调休补班日按工作日处理）", IsChecked = p.HolidayRun, FontSize = 12 };
+        sp.Children.Add(ed.HolidayChk);
 
         root.Child = sp;
         ed.Root = root;
@@ -409,7 +412,8 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             {
                 Start = FormatHm(ed.StartPicker.SelectedTime ?? new TimeSpan(8, 0, 0)),
                 Stop = FormatHm(ed.StopPicker.SelectedTime ?? new TimeSpan(18, 0, 0)),
-                Days = days
+                Days = days,
+                HolidayRun = ed.HolidayChk.IsChecked == true
             });
         }
         return list;

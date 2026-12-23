@@ -21,6 +21,8 @@ public sealed partial class AlarmPage : Page
         // 初始化类别筛选
         CategoryFilter.Items.Add(new ComboBoxItem { Content = "监测提醒（遮挡/离线/断流）", Tag = "Alert" });
         CategoryFilter.Items.Add(new ComboBoxItem { Content = "发现人员", Tag = "Person" });
+        CategoryFilter.Items.Add(new ComboBoxItem { Content = "内容检测 · 疑似娱乐网站", Tag = "Entertainment" });
+        CategoryFilter.Items.Add(new ComboBoxItem { Content = "内容检测 · 黑名单命中", Tag = "Blacklist" });
         foreach (var (_, key, label) in BehaviorUtil.Categories)
             CategoryFilter.Items.Add(new ComboBoxItem { Content = label, Tag = key });
         SourceFilter.SelectedIndex = 0;
@@ -142,8 +144,8 @@ public sealed partial class AlarmPage : Page
         var info = new StackPanel { Spacing = 6, Margin = new Thickness(12, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         // 来源标签
-        var srcBg = a.Source == "live" ? Ui.Brush(56, 189, 248, 36) : a.Source == "camera" ? Ui.Brush(74, 222, 128, 32) : Ui.Brush(251, 191, 36, 34);
-        var srcFg = a.Source == "live" ? Ui.Accent : a.Source == "camera" ? Ui.Good : Ui.Warn;
+        var srcBg = a.Source == "content" ? Ui.Brush(192, 132, 252, 36) : a.Source == "live" ? Ui.Brush(56, 189, 248, 36) : a.Source == "camera" ? Ui.Brush(74, 222, 128, 32) : Ui.Brush(251, 191, 36, 34);
+        var srcFg = a.Source == "content" ? Ui.Brush(192, 132, 252) : a.Source == "live" ? Ui.Accent : a.Source == "camera" ? Ui.Good : Ui.Warn;
         var srcChip = new Border { Background = srcBg, CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 2, 7, 3) };
         srcChip.Child = new TextBlock { Text = a.SourceLabel, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = srcFg };
         titleRow.Children.Add(srcChip);

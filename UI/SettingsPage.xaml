@@ -20,6 +20,55 @@
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
             <StackPanel Spacing="12" Padding="0,0,0,20">
 
+                <!-- 教室监控增强：退出/卸载验证、法定节假日、联网 AI 接口 -->
+                <Border x:Name="GuardHolidayCard" Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="退出保护、法定节假日与内容检测" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Text="退出/卸载验证复用应用锁凭据（密码 / 个人恢复密钥 / 开发者验证器 TOTP，需先启用应用锁）；法定节假日自动联网获取并允许手动修正，所有定时均可设置法定节假日运行 / 不运行（调休补班日按工作日处理）。" TextWrapping="Wrap" />
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="退出软件与卸载需要验证（可选开启，复用应用锁凭据）" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextTitleBrush}" />
+                                <TextBlock Text="开启后：从托盘退出、关闭程序或卸载软件时必须验证应用密码 / 个人恢复密钥 / 开发者验证器 TOTP；Windows 关机 / 注销不拦截。" FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="ExitGuardSwitch" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" Toggled="ExitGuardSwitch_Toggled" />
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource DividerBrush}" />
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="法定节假日（自动联网获取 + 手动修正）" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextTitleBrush}" />
+                                <TextBlock x:Name="HolidayStatusText" FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" Text="尚未更新" />
+                                <TextBlock x:Name="HolidayOverridesText" FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="立即更新节假日" Click="UpdateHolidays_Click" VerticalAlignment="Center" Padding="12,6" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="HolidayDateBox" Width="130" PlaceholderText="yyyy-MM-dd" MaxLength="10" />
+                            <ComboBox x:Name="HolidayTypeBox" Width="180" SelectedIndex="0">
+                                <ComboBoxItem Content="法定节假日（放假）" Tag="off" />
+                                <ComboBoxItem Content="调休补班日（上班）" Tag="work" />
+                            </ComboBox>
+                            <Button Content="添加 / 修正" Click="AddHolidayOverride_Click" Padding="12,6" />
+                            <Button Content="清除全部修正" Click="ClearHolidayOverrides_Click" Padding="12,6" />
+                        </StackPanel>
+
+                        <Border Height="1" Background="{ThemeResource DividerBrush}" />
+                        <TextBlock Text="内容检测 · 联网 AI 视觉接口（仅当任务选择「联网 AI 视觉识别」时使用；会把截屏上传到该接口，请谨慎配置）" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextTitleBrush}" TextWrapping="Wrap" />
+                        <Grid ColumnSpacing="8" RowSpacing="6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <TextBox x:Name="OnlineAiEndpointBox" Grid.Row="0" Grid.Column="0" Header="接口地址（OpenAI 兼容 /chat/completions）" PlaceholderText="https://api.openai.com/v1/chat/completions" />
+                            <TextBox x:Name="OnlineAiModelBox" Grid.Row="0" Grid.Column="1" Header="模型名称" PlaceholderText="例如 gpt-4o-mini" />
+                            <PasswordBox x:Name="OnlineAiKeyBox" Grid.Row="1" Grid.Column="0" Header="API Key（可留空）" PlaceholderText="sk-..." />
+                            <Button Grid.Row="1" Grid.Column="1" Content="保存联网 AI 设置" Click="SaveOnlineAi_Click" VerticalAlignment="Bottom" HorizontalAlignment="Left" Padding="12,6" />
+                        </Grid>
+                        <TextBlock FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" Text="提示：服务已安装看门狗服务（GuanlanVigilGuard）时，开机自启由服务负责（随 Windows 启动并在程序被结束后自动拉起），任务管理器「启动」页不再显示本程序的自启项；应用内“开机自启”开关通过服务配置控制是否在开机时自动拉起。" />
+                    </StackPanel>
+                </Border>
+
                 <!-- 外观与通知（主题 / 亚克力 / 全局通知） -->
                 <Border x:Name="AppearanceCard" Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="10">
@@ -192,7 +241,7 @@
                             <Button x:Name="CameraDirButton" Content="打开摄像头目录" Tag="camera" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                             <Button Content="打开数据目录" Tag="data" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                         </StackPanel>
-                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.0  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
+                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.1-insider1.0  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
                                    FontSize="11.5" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>

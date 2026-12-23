@@ -15,7 +15,7 @@ Guanlan Vigil 尊重并保护用户隐私：
 3. **网络访问范围**：
    - 实时检测任务会按用户填写的地址访问局域网内的海康摄像头，用于拉取 RTSP 视频流与只读校时（`GET /ISAPI/System/time` 或 HTTP `Date`）；
    - 网段扫描仅对用户指定网段做只读端口探测与 HTTP 指纹识别，不尝试登录、不修改摄像头；
-   - 程序不包含统计 / 遥测 / 广告 / 自动更新等联网模块；
+   - **检查更新 / 下载更新**：仅在用户点击「关于 → 检查更新」并确认联网提示后，访问 Gitee 仓库（gitee.com/wsy1357800504/waking-vigil，优先）与 GitHub 仓库（wsy1357800504/Vigil，回退）的 API 与发行版下载直链；`n   - **法定节假日获取**：启动时后台访问 jsDelivr / GitHub 上的 holiday-cn 节假日数据（失败使用缓存或内置表），不包含用户个人信息；`n   - **内容检测的联网 AI 视觉识别**（可选，默认关闭）：仅当任务选择该方式时按间隔上传屏幕截图到用户自行配置的第三方接口，选择时软件会弹窗警告；`n   - 程序不包含统计 / 遥测 / 广告等联网模块；
    - 仅在用户主动点击「关于」页或向导中的 GitHub 仓库 / 官方文档 / Releases / Issues / 许可证链接时，调用系统默认浏览器打开对应网页。
 4. **凭据保护**：摄像头与实时检测的账号密码随任务配置加密保存，界面隐藏显示；应用密码与恢复密钥不以明文存储。
 5. **导出文件**：用户主动导出的证据包为明文 ZIP 或用户自设密码的加密 `.glvpkg`，由用户自行保管。
@@ -29,7 +29,7 @@ Guanlan Vigil 尊重并保护用户隐私：
 
 ## 开源许可
 
-- **Guanlan Vigil 应用程序**：GNU General Public License v3.0（GPL-3.0），详见仓库根目录 [LICENSE](https://github.com/wsy1357800504/Vigil/blob/main/LICENSE)。你可以依照 GPL-3.0 使用、研究、修改和再分发本程序；分发本程序或其衍生作品时，必须同样以 GPL-3.0 许可开源并提供完整对应源代码；本程序不提供任何明示或暗示的担保。源码仓库：<https://github.com/wsy1357800504/Vigil>，官方文档：<https://wsy1357800504.github.io/Vigil/>。
+- **Guanlan Vigil 应用程序**：GNU General Public License v3.0（GPL-3.0），详见仓库根目录 [LICENSE](https://gitee.com/wsy1357800504/waking-vigil/blob/main/LICENSE)（GitHub 镜像：https://github.com/wsy1357800504/Vigil）。你可以依照 GPL-3.0 使用、研究、修改和再分发本程序；分发本程序或其衍生作品时，必须同样以 GPL-3.0 许可开源并提供完整对应源代码；本程序不提供任何明示或暗示的担保。源码仓库：<https://github.com/wsy1357800504/Vigil>，官方文档：<https://wsy1357800504.github.io/Vigil/>。
 - **第三方组件**：
 
 | 组件 | 用途 | 许可 |
@@ -42,6 +42,6 @@ Guanlan Vigil 尊重并保护用户隐私：
 | Inno Setup | 安装程序制作 | Inno Setup License |
 | 7-Zip（仅打包使用） | 便携版压缩 | LGPL / BSD |
 
-> 各依赖组件的完整许可文本以其官方发布为准。公开仓库中 `Services/DeveloperKey.cs` 为占位实现，不包含真实的开发者密钥。
+> 各依赖组件的完整许可文本以其官方发布为准。公开仓库中 `Services/DeveloperKey.cs` 为占位实现，不包含真实的开发者密钥。`n`n> **校园使用提示**：面向学校教室、机房、考场等场景使用时，请遵守当地法律法规与学校规章制度，以显著方式告知被摄人员，仅用于合法合规的校园安全与教学秩序管理；内容检测的联网 AI 识别与检查更新均需联网，请按学校网络与隐私要求审慎启用。
 
 下一步：[版本记录](changelog.md) · [从源码构建](build.md)

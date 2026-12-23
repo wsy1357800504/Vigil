@@ -51,6 +51,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
             SchedulePanel.IsEnabled = editing.ScheduleEnabled;
             StartPicker.SelectedTime = ParseHm(editing.ScheduleStart, new TimeSpan(9, 0, 0));
             StopPicker.SelectedTime = ParseHm(editing.ScheduleStop, new TimeSpan(18, 0, 0));
+            HolidayRunChk.IsChecked = editing.ScheduleHolidayRun;
             for (int i = 0; i < 7; i++) _dayButtons[i].IsChecked = editing.IsDayEnabled(DayOrder[i]);
             NoteBox.Text = editing.Note;
             SoundSwitch.IsOn = editing.SoundEnabled;
@@ -472,6 +473,7 @@ public sealed partial class TaskEditorDialog : ContentDialog
         var days = new bool[7];
         for (int i = 0; i < 7; i++) days[(int)DayOrder[i]] = _dayButtons[i].IsChecked == true;
         v.ScheduleDays = days;
+        v.ScheduleHolidayRun = HolidayRunChk.IsChecked == true;
         v.Note = (NoteBox.Text ?? "").Trim();
         v.SoundEnabled = SoundSwitch.IsOn;
         v.NotificationEnabled = NotifySwitch.IsOn;

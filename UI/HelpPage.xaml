@@ -11,7 +11,7 @@
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="使用说明" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
-            <TextBlock Text="Guanlan Vigil — 屏幕与摄像头智能监控 使用说明（dv1.2.0）" FontSize="13" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" />
+            <TextBlock Text="Guanlan Vigil — 屏幕与摄像头智能监控 使用说明（dv1.2.1-insider1.0）" FontSize="13" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,12">
@@ -136,7 +136,7 @@
                 <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="8">
                         <TextBlock Text="十四、关于、版本与技术信息" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.0  ·  开发与维护：Vigil Dev Team  ·  开源许可：GPL-3.0。免责声明、隐私政策、开源许可与仓库链接详见主界面左侧「关于」页面。&#x0a;界面：WinUI 3（Windows App SDK 1.8，自包含，自定义 WinUI 风格标题栏）  ·  运行时：.NET 8（x64，自包含）  ·  图像处理：OpenCvSharp 4.11 / OpenCV 4.11  ·  摄像头：OpenCV VideoCapture（DirectShow/MSMF）  ·  视频播放：WinUI MediaPlayerElement  ·  离线人物检测模型：OpenCV Zoo MediaPipe Person Detection（Apache-2.0 许可）  ·  安装包：Inno Setup 6。&#x0a;系统要求：64 位 Windows 10 版本 2004（内部版本 19041）或更高版本 / Windows 11；建议 4 GB 以上内存；使用摄像头监控需要连接摄像头（或使用内置测试画面体验）。程序目录约 310 MB（含 .NET 与 Windows App SDK 运行时及离线模型）。" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.1-insider1.0  ·  开发与维护：Vigil Dev Team  ·  开源许可：GPL-3.0。免责声明、隐私政策、开源许可与仓库链接详见主界面左侧「关于」页面。&#x0a;界面：WinUI 3（Windows App SDK 1.8，自包含，自定义 WinUI 风格标题栏）  ·  运行时：.NET 8（x64，自包含）  ·  图像处理：OpenCvSharp 4.11 / OpenCV 4.11  ·  摄像头：OpenCV VideoCapture（DirectShow/MSMF）  ·  视频播放：WinUI MediaPlayerElement  ·  离线人物检测模型：OpenCV Zoo MediaPipe Person Detection（Apache-2.0 许可）  ·  安装包：Inno Setup 6。&#x0a;系统要求：64 位 Windows 10 版本 2004（内部版本 19041）或更高版本 / Windows 11；建议 4 GB 以上内存；使用摄像头监控需要连接摄像头（或使用内置测试画面体验）。程序目录约 310 MB（含 .NET 与 Windows App SDK 运行时及离线模型）。" />
                     </StackPanel>
                 </Border>
 

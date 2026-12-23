@@ -40,10 +40,23 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
             OcclusionSwitch.IsOn = editing.OcclusionCheckEnabled;
             OcclusionPanel.IsEnabled = editing.OcclusionCheckEnabled;
             OcclusionSecondsBox.Value = Math.Clamp(editing.OcclusionThresholdSeconds < 3 ? 8 : editing.OcclusionThresholdSeconds, 3, 600);
+            ScheduleSwitch.IsOn = editing.ScheduleEnabled;
+            SchedulePanel.IsEnabled = editing.ScheduleEnabled;
+            var sp = (editing.SchedulePeriods ?? new List<CameraSchedulePeriod>()).FirstOrDefault();
+            SchStartBox.Text = sp?.Start ?? "08:00";
+            SchStopBox.Text = sp?.Stop ?? "18:00";
+            SchHolidayChk.IsChecked = sp?.HolidayRun == true;
+            var sd = sp?.Days ?? new[] { true, true, true, true, true, true, true };
+            SchSun.IsChecked = sd[0]; SchMon.IsChecked = sd[1]; SchTue.IsChecked = sd[2]; SchWed.IsChecked = sd[3]; SchThu.IsChecked = sd[4]; SchFri.IsChecked = sd[5]; SchSat.IsChecked = sd[6];
             NoteBox.Text = editing.Note;
         }
         else
         {
+            ScheduleSwitch.IsOn = false;
+            SchedulePanel.IsEnabled = false;
+            SchStartBox.Text = "08:00";
+            SchStopBox.Text = "18:00";
+            SchMon.IsChecked = true; SchTue.IsChecked = true; SchWed.IsChecked = true; SchThu.IsChecked = true; SchFri.IsChecked = true; SchSat.IsChecked = true; SchSun.IsChecked = true;
             if (!string.IsNullOrWhiteSpace(presetIp)) IpBox.Text = presetIp;
             if (!string.IsNullOrWhiteSpace(presetUser)) UserBox.Text = presetUser;
             if (!string.IsNullOrWhiteSpace(presetPassword)) PassBox.Password = presetPassword;
@@ -117,8 +130,32 @@ public sealed partial class LiveTaskEditorDialog : ContentDialog
         v.AlarmRecordEnabled = AlarmRecordSwitch.IsOn;
         v.OcclusionCheckEnabled = OcclusionSwitch.IsOn;
         v.OcclusionThresholdSeconds = ReadNumber(OcclusionSecondsBox, 8, 3, 600);
+        v.ScheduleEnabled = ScheduleSwitch.IsOn;
+        if (ScheduleSwitch.IsOn)
+        {
+            if (!IsHm(SchStartBox.Text) || !IsHm(SchStopBox.Text)) { Fail("定时时间格式应为 HH:mm（例如 08:00）。", args); return; }
+            bool[] days = { SchSun.IsChecked == true, SchMon.IsChecked == true, SchTue.IsChecked == true, SchWed.IsChecked == true, SchThu.IsChecked == true, SchFri.IsChecked == true, SchSat.IsChecked == true };
+            if (!days.Any(d => d)) { Fail("定时至少选择一天生效日期（法定节假日由“法定节假日运行”选项单独控制）。", args); return; }
+            v.SchedulePeriods = new List<CameraSchedulePeriod> { new() { Start = SchStartBox.Text!.Trim(), Stop = SchStopBox.Text!.Trim(), Days = days, HolidayRun = SchHolidayChk.IsChecked == true } };
+        }
+        else if (v.SchedulePeriods.Count == 0)
+        {
+            v.SchedulePeriods = new List<CameraSchedulePeriod> { new() { Start = "08:00", Stop = "18:00", Days = new[] { true, true, true, true, true, true, true }, HolidayRun = SchHolidayChk.IsChecked == true } };
+        }
         v.Note = (NoteBox.Text ?? "").Trim();
         ResultTask = v;
+    }
+
+    private static bool IsHm(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        var p = s.Trim().Split(':');
+        return p.Length == 2 && int.TryParse(p[0], out int h) && int.TryParse(p[1], out int m) && h >= 0 && h < 24 && m >= 0 && m < 60;
+    }
+
+    private void ScheduleSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (SchedulePanel != null) SchedulePanel.IsEnabled = ScheduleSwitch.IsOn;
     }
 
     private void SensSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

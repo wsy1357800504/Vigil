@@ -14,7 +14,7 @@
             <Grid>
                 <StackPanel Margin="0,0,380,0">
                     <TextBlock Text="事件历史" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
-                    <TextBlock x:Name="SummaryText" Text="屏幕监控、摄像头监控与实时检测各自独立记录，可用下方按钮切换分区，并按任务与行为类别筛选。" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock x:Name="SummaryText" Text="屏幕监控、教室监控（摄像头检测 / 内容检测）与实时检测各自独立记录，可用下方按钮切换分区，并按任务与行为类别筛选。" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Spacing="8">
                     <Button Content="刷新" Click="Refresh_Click" />
@@ -25,8 +25,9 @@
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <ToggleButton x:Name="ModeScreenBtn" Content="屏幕监控记录" IsChecked="True" Click="ModeScreen_Click" Padding="12,6" />
-                <ToggleButton x:Name="ModeCameraBtn" Content="摄像头监控记录" Click="ModeCamera_Click" Padding="12,6" />
+                <ToggleButton x:Name="ModeCameraBtn" Content="摄像头检测记录" Click="ModeCamera_Click" Padding="12,6" />
                 <ToggleButton x:Name="ModeLiveBtn" Content="实时检测记录" Click="ModeLive_Click" Padding="12,6" />
+                <ToggleButton x:Name="ModeContentBtn" Content="内容检测记录" Click="ModeContent_Click" Padding="12,6" />
                 <ComboBox x:Name="TaskFilter" Width="170" SelectionChanged="TaskFilter_SelectionChanged" VerticalAlignment="Center" />
                 <ComboBox x:Name="BehaviorFilter" Width="150" SelectionChanged="BehaviorFilter_SelectionChanged" VerticalAlignment="Center" />
             </StackPanel>
