@@ -23,7 +23,7 @@ title: Guanlan Vigil 官方文档
 - **GitHub Releases（回退）**：<https://github.com/wsy1357800504/Vigil/releases>
 - 完整版安装程序：`GuanlanVigil_Setup_dv1.2.1-insider1.0.exe`（默认安装到 `F:\GuanlanVigil`，覆盖升级旧版本并保留用户数据；安装看门狗服务需要管理员权限）
 - 便携精简版：`GuanlanVigil_PortableLite_dv1.2.1-insider1.0.zip`（仅屏幕监控、事件历史与证据包导出）
-- 校验值：`SHA256SUMS.txt`
+- 校验值：`SHA256SUMS.txt``n`n> **Gitee 附件限制**：Gitee 单个附件上限 100 MB，因此安装包与便携包在 Gitee Releases 中以分卷附件（`.001` / `.002`）上传；软件内「关于 → 检查更新」会自动下载全部分卷并合并、校验 SHA-256。GitHub Releases 提供完整单文件。
 
 > 两个版本的区别详见 [安装与快速上手](getting-started.md#版本与区别)。
 

@@ -29,9 +29,13 @@ public sealed class UpdateRelease
     public UpdateAsset? InstallerAsset =>
         Assets.FirstOrDefault(a => a.Name.StartsWith("GuanlanVigil_Setup_", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         ?? Assets.FirstOrDefault(a => a.Name.Contains("Setup", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Gitee 单个附件限制 100 MB：安装包可拆分为 .001/.002/...（或 .part1/.part2）分卷上传，更新器按序下载并合并后校验 SHA-256</summary>
+    public List<UpdateAsset> InstallerPartAssets =>
+        Assets.Where(a => System.Text.RegularExpressions.Regex.IsMatch(a.Name, @"GuanlanVigil_Setup_.*\.(?:part\d+|\d{3})$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+              .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
     public UpdateAsset? ChecksumsAsset =>
         Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
-    public bool HasInstaller => InstallerAsset != null && !string.IsNullOrEmpty(InstallerAsset.Url);
+    public bool HasInstaller => (InstallerAsset != null && !string.IsNullOrEmpty(InstallerAsset.Url)) || (InstallerPartAssets.Count > 0 && InstallerPartAssets.All(p => !string.IsNullOrEmpty(p.Url)));
     public bool IsInsider => IsInsiderLabel(Version) || IsInsiderLabel(Title) || IsPrerelease;
 
     public static bool IsInsiderLabel(string? s)
@@ -291,31 +295,53 @@ public static class UpdateService
     private static bool GetBool(JsonElement e, string name) => e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.True;
     private static long GetLong(JsonElement e, string name) => e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt64(out long v) ? v : 0;
 
-    /// <summary>下载安装包到临时目录并校验 SHA256（若发行版提供 SHA256SUMS.txt）；返回 (成功, 文件路径或错误信息)</summary>
+    /// <summary>下载安装包到临时目录并校验 SHA256（若发行版提供 SHA256SUMS.txt）；支持 Gitee 分卷附件（.001/.002… 或 .part1/.part2…）；返回 (成功, 文件路径或错误信息)</summary>
     public static async Task<(bool Ok, string PathOrError)> DownloadInstallerAsync(UpdateRelease release, IProgress<(long Done, long Total)>? progress, CancellationToken ct)
     {
         var asset = release.InstallerAsset;
-        if (asset == null || string.IsNullOrEmpty(asset.Url)) return (false, "该发行版未提供安装包下载直链。");
+        var partAssets = (asset == null || string.IsNullOrEmpty(asset.Url)) ? release.InstallerPartAssets : new List<UpdateAsset>();
+        bool split = asset == null || string.IsNullOrEmpty(asset.Url);
+        if (!split && (asset == null || string.IsNullOrEmpty(asset.Url))) return (false, "该发行版未提供安装包下载直链。");
+        if (split && partAssets.Count == 0) return (false, "该发行版未提供安装包下载直链。");
         string dir = Path.Combine(Path.GetTempPath(), "GuanlanVigilUpdate");
         Directory.CreateDirectory(dir);
-        string safeName = string.Concat(asset.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        string baseName = split ? Regex.Replace(partAssets[0].Name, @"\.(?:part\d+|\d{3})$", "", RegexOptions.IgnoreCase) : asset!.Name;
+        string safeName = string.Concat(baseName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         string path = Path.Combine(dir, safeName);
         try
         {
-            using var resp = await Http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
-            long total = resp.Content.Headers.ContentLength ?? asset.Size;
-            await using (var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            await using (var dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+            var buf = new byte[81920];
+            if (!split)
             {
-                var buf = new byte[81920];
-                long done = 0;
-                int n;
+                using var resp = await Http.GetAsync(asset!.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                resp.EnsureSuccessStatusCode();
+                long total = resp.Content.Headers.ContentLength ?? asset.Size;
+                await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                await using var dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+                long done = 0; int n;
                 while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
                 {
                     await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
-                    done += n;
-                    progress?.Report((done, total));
+                    done += n; progress?.Report((done, total));
+                }
+            }
+            else
+            {
+                long knownTotal = partAssets.Sum(p => Math.Max(0, p.Size));
+                long done = 0;
+                await using var dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+                foreach (var part in partAssets)
+                {
+                    using var resp = await Http.GetAsync(part.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                    resp.EnsureSuccessStatusCode();
+                    long total = knownTotal > 0 ? knownTotal : (resp.Content.Headers.ContentLength ?? 0);
+                    await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                    int n;
+                    while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+                    {
+                        await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
+                        done += n; progress?.Report((done, total));
+                    }
                 }
             }
             // 校验 SHA256SUMS.txt（如存在）
@@ -329,7 +355,7 @@ public static class UpdateService
                     foreach (var line in sums.Split('\n'))
                     {
                         var parts = line.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                        if (parts.Length >= 2 && string.Equals(parts[1].TrimStart('*'), asset.Name, StringComparison.OrdinalIgnoreCase)) { expected = parts[0].Trim(); break; }
+                        if (parts.Length >= 2 && string.Equals(parts[1].TrimStart('*'), baseName, StringComparison.OrdinalIgnoreCase)) { expected = parts[0].Trim(); break; }
                     }
                     if (!string.IsNullOrEmpty(expected))
                     {
