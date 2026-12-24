@@ -394,6 +394,16 @@ public sealed partial class FloatingWindow : Window
             {
                 case EngineState.Running:
                 {
+                    if (ClassIslandService.ShouldPauseDetection(out string classReason))
+                    {
+                        StatusDot.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 251, 191, 36));
+                        StatusText.Text = "上课中 · 暂停检测";
+                        StatusDetail.Text = $"{classReason} · 下课后自动恢复";
+                        StateBadgeText.Text = "上课中";
+                        StateBadgeText.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 251, 191, 36));
+                        PauseButton.Content = "暂停";
+                        break;
+                    }
                     StatusDot.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 74, 222, 128));
                     StatusText.Text = "监控中";
                     StatusDetail.Text = $"{taskName} · 已触发 {triggerCount} 次" + (string.IsNullOrEmpty(statusMsg) ? "" : " · " + statusMsg);

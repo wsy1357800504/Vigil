@@ -13,7 +13,7 @@ public partial class App : Application
 {
     public static App Instance { get; private set; } = null!;
     public const string BrandName = "Guanlan Vigil";
-    public const string VersionLabel = "dv1.2.1-insider1.0";
+    public const string VersionLabel = "dv1.2.1";
     public const string DeveloperName = "Vigil Dev Team";
     public const string Tagline = "屏幕与摄像头智能监控";
 
@@ -740,6 +740,28 @@ public partial class App : Application
 
     public bool IsFloatingShown => _floatingShown;
     public bool IsMainShown => _mainShown;
+
+    /// <summary>任务卡片上的「监控窗」按钮：手动打开监控窗（悬浮窗）；摄像头任务可同时切换监控窗显示的任务，误关闭后可随时重新打开。</summary>
+    public void ShowMonitorWindowForTask(string kind, string taskId)
+    {
+        if (Floating == null) return;
+        if (!SecurityService.IsUnlocked)
+        {
+            ShowMainWindow();
+            return;
+        }
+        if (kind == "camera" && !IsLiteEdition)
+        {
+            bool active = CameraEngine != null && CameraEngine.StateOf(taskId).HasValue;
+            if (active) CameraEngine!.PromoteToPrimary(taskId);
+            ShowFloating();
+            if (!active) ShowNotice("该摄像头任务当前未在运行，已打开监控窗（显示当前监控状态）。");
+            return;
+        }
+        bool screenActive = Engine != null && Engine.State != EngineState.Stopped && Engine.CurrentTaskId == taskId;
+        ShowFloating();
+        if (!screenActive) ShowNotice("该任务当前未在运行，已打开监控窗（显示当前监控状态）。");
+    }
 
     public void ShowNotice(string message)
     {

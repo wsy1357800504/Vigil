@@ -234,6 +234,10 @@ public sealed partial class TasksPage : Page
         actions.Children.Add(row1);
 
         var row2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
+        var monitorBtn = MakeBtn("监控窗");
+        ToolTipService.SetToolTip(monitorBtn, "手动打开监控窗（悬浮窗）；误关闭后可随时在这里重新打开");
+        monitorBtn.Click += (_, _) => app.ShowMonitorWindowForTask("screen", task.Id);
+        row2.Children.Add(monitorBtn);
         var histBtn = MakeBtn("历史");
         histBtn.Click += (_, _) =>
         {

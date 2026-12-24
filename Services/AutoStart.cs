@@ -5,8 +5,8 @@ namespace Guanlan.Services;
 
 /// <summary>
 /// 开机自启：
-/// · 已安装看门狗服务（GuanlanVigilGuard，随 Windows 启动）时，由服务负责开机自启与进程守护，应用内开关通过 no_autostart.flag 控制服务是否在开机时自动拉起主程序；
-/// · 未安装服务（便携版 / 开发运行）时回退为当前用户 HKCU Run 启动项（无需管理员权限）。
+/// · 已安装看门狗（GuanlanVigilGuard 隐藏计划任务，或旧版同名服务）时，由看门狗负责开机自启与进程守护，应用内开关通过 no_autostart.flag 控制是否在开机时自动拉起主程序；
+/// · 未安装看门狗（便携版 / 开发运行）时回退为当前用户 HKCU Run 启动项（无需管理员权限）。
 /// </summary>
 public static class AutoStart
 {
@@ -43,7 +43,7 @@ public static class AutoStart
         {
             if (!GuardService.SetAutoStartPaused(!enabled))
             {
-                error = "无法写入看门狗服务配置（C:\\ProgramData\\GuanlanVigilGuard），请确认服务已正确安装。";
+                error = "无法写入看门狗配置（C:\\ProgramData\\GuanlanVigilGuard），请确认看门狗已正确安装。";
                 return false;
             }
             try

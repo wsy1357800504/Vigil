@@ -108,6 +108,23 @@ public sealed class CameraEngine : IDisposable
         return null;
     }
 
+    /// <summary>把指定运行中的摄像头任务设为主任务（监控窗/悬浮窗显示其预览与状态），不重启任务</summary>
+    public void PromoteToPrimary(string taskId)
+    {
+        bool changed = false;
+        lock (_gate)
+        {
+            if (!string.IsNullOrEmpty(taskId) && _workers.TryGetValue(taskId, out var w) && w.State != EngineState.Stopped
+                && _order.Count > 0 && _order[^1] != taskId)
+            {
+                _order.Remove(taskId);
+                _order.Add(taskId);
+                changed = true;
+            }
+        }
+        if (changed) StateChanged?.Invoke();
+    }
+
     // ---------------- 兼容单引擎语义的聚合属性（主任务） ----------------
 
     /// <summary>聚合状态：只要有任务在运行即为 Running；否则有暂停任务即为 Paused；否则为 Stopped</summary>

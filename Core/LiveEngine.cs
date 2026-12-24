@@ -72,6 +72,7 @@ public sealed class LiveTaskWorker : IDisposable
     private BehaviorAnalyzer? _behavior;
     private List<DetectionBox> _behaviorWorkBoxes = new();
     private bool _primed;
+    private bool _classPaused; // 上课期间不检测：仅预览、不检测
     private DateTime _lastAiAt = DateTime.MinValue;
     private DateTime _lastPreviewAt = DateTime.MinValue;
     private DateTime _ignoreUntil = DateTime.MinValue;
@@ -301,6 +302,27 @@ public sealed class LiveTaskWorker : IDisposable
             EmitPreview(frame, new List<DetectionBox>(), localNow);
             await Task.Delay(120, ct).ConfigureAwait(false);
             return;
+        }
+
+        // 上课期间不检测：当前正在上课（ClassIsland 课表）时仅保持预览、不检测不触发（含遮挡提醒），下课后自动恢复
+        if (ClassIslandService.ShouldPauseDetection())
+        {
+            if (_recording) FinishRecording();
+            if (!_classPaused)
+            {
+                _classPaused = true;
+                ResetAnalyzers();
+            }
+            EmitPreview(frame, new List<DetectionBox>(), localNow);
+            if (_task.HasRegion) DrawRegionOverlay(frame);
+            await Task.Delay(80, ct).ConfigureAwait(false);
+            return;
+        }
+        if (_classPaused)
+        {
+            _classPaused = false;
+            ResetAnalyzers();
+            _ignoreUntil = DateTime.Now.AddMilliseconds(220);
         }
 
         // 画面遮挡检测（原始画面平均亮度过低或几乎无变化）

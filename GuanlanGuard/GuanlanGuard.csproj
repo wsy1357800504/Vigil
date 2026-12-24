@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GuanlanGuard</AssemblyName>
+    <RootNamespace>GuanlanGuard</RootNamespace>
+    <Version>1.2.1</Version>
+    <AssemblyTitle>教室监控</AssemblyTitle>
+    <Product>Guanlan Vigil</Product>
+    <Company>Vigil Dev Team</Company>
+    <Copyright>Copyright © 2026 Vigil Dev Team</Copyright>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>

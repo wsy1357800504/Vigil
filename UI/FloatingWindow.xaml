@@ -30,7 +30,7 @@
                         Background="Transparent" BorderThickness="0" Padding="7,5" CornerRadius="4">
                     <FontIcon Glyph="&#xE80F;" FontSize="13" />
                 </Button>
-                <Button x:Name="HideButton" Click="HideButton_Click" ToolTipService.ToolTip="隐藏悬浮窗（可从托盘重新打开）"
+                <Button x:Name="HideButton" Click="HideButton_Click" ToolTipService.ToolTip="隐藏监控窗（可从任务旁「监控窗」按钮、托盘菜单或偏好设置重新打开）"
                         Background="Transparent" BorderThickness="0" Padding="7,5" CornerRadius="4">
                     <FontIcon Glyph="&#xE921;" FontSize="13" />
                 </Button>

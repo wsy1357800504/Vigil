@@ -51,6 +51,7 @@ public sealed class CameraTaskWorker : IDisposable
     private DateTime _lastAiAt = DateTime.MinValue;
     private DateTime _lastPreviewAt = DateTime.MinValue;
     private DateTime _ignoreUntil = DateTime.MinValue;
+    private bool _classPaused; // 上课期间不检测：仅预览、不检测
     private BehaviorAnalyzer? _behavior;
     private List<DetectionBox> _behaviorWorkBoxes = new();
     private int _entryHits; // 人员进入识别：连续检出人员的次数
@@ -232,6 +233,7 @@ public sealed class CameraTaskWorker : IDisposable
         _occludedSince = null;
         _occludedAlerted = false;
         _lowLightActive = false;
+        _classPaused = false;
         _ignoreUntil = DateTime.Now.AddMilliseconds(150);
 
         int reqW = task.RequestedWidth > 0 ? task.RequestedWidth : 0;
@@ -427,6 +429,36 @@ public sealed class CameraTaskWorker : IDisposable
             }
             await Task.Delay(40, ct).ConfigureAwait(false);
             return;
+        }
+
+        // 上课期间不检测：当前正在上课（ClassIsland 课表）时仅保持预览、不检测不触发（含遮挡/离线/声音提醒），下课后自动恢复
+        if (ClassIslandService.ShouldPauseDetection())
+        {
+            if (_recording) FinishRecording();
+            if (!_classPaused)
+            {
+                _classPaused = true;
+                ResetAnalyzers();
+                lock (_gate) { _pendingSoundAt = DateTime.MinValue; _pendingSoundLevel = 0; }
+            }
+            if (TryReadFrame(task, out var classFrame, out _))
+            {
+                using (classFrame)
+                {
+                    if (task.LowLightMode == LowLightMode.On || (task.LowLightMode == LowLightMode.Auto && LowLightEnhancer.MeanLuma(classFrame) < 80))
+                        LowLightEnhancer.Apply(classFrame, task.LowLightStrength);
+                    CameraOverlay.DrawTimestamp(classFrame, now);
+                    EmitPreview(classFrame, new List<DetectionBox>(), now);
+                }
+            }
+            await Task.Delay(50, ct).ConfigureAwait(false);
+            return;
+        }
+        if (_classPaused)
+        {
+            _classPaused = false;
+            ResetAnalyzers();
+            _ignoreUntil = now.AddMilliseconds(220);
         }
 
         // 摄像头不可用（打开失败 / 断线）：离线提醒 + 定时尝试重连

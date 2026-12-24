@@ -18,6 +18,7 @@ namespace Guanlan;
 public sealed partial class MainWindow : Window
 {
     private bool _allowClose;
+    private DispatcherTimer? _footerTimer;
     public bool IsShown { get; private set; }
 
     public MainWindow()
@@ -61,6 +62,10 @@ public sealed partial class MainWindow : Window
         var app = App.Instance;
         if (app != null) app.EngineStateUiChanged += UpdateFooter;
         UpdateFooter();
+        // 定时刷新页脚：上课期间不检测状态变化（上课 / 下课）无需等待引擎状态事件即可显示
+        _footerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _footerTimer.Tick += (_, _) => UpdateFooter();
+        _footerTimer.Start();
         if (App.IsLiteEdition)
         {
             NavClassroom.Visibility = Visibility.Collapsed;
@@ -555,6 +560,13 @@ public sealed partial class MainWindow : Window
         switch (state)
         {
             case EngineState.Running:
+                if (ClassIslandService.ShouldPauseDetection(out string classReason))
+                {
+                    FooterDot.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 251, 191, 36));
+                    FooterStatus.Text = "上课中 · 暂停检测";
+                    FooterTask.Text = (taskName ?? "") + (string.IsNullOrEmpty(classReason) ? "" : " · " + classReason + " · 下课后自动恢复");
+                    break;
+                }
                 FooterDot.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 74, 222, 128));
                 FooterStatus.Text = camera ? "摄像头监控中" : "屏幕监控中";
                 FooterTask.Text = taskName ?? "";

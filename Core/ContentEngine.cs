@@ -287,6 +287,8 @@ public sealed class ContentEngine : IDisposable
 
         private async Task CheckOnceAsync(CancellationToken ct)
         {
+            // 上课期间不检测：当前正在上课（ClassIsland 课表）时跳过本轮检测（不截屏、不上传联网 AI、不录像、不触发）
+            if (ClassIslandService.ShouldPauseDetection()) return;
             var (title, proc) = ContentForeground.Get();
             var (vx, vy, vw, vh) = ScreenCapture.GetVirtualScreen();
             byte[]? bgra = null;

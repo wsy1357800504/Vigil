@@ -445,6 +445,11 @@ public sealed class AppSettings
 
     /// <summary>检查更新通道：stable=普通版通道（仅正式版）/ insider=Insider 通道（含内测版）</summary>
     public string UpdateChannel { get; set; } = "stable";
+
+    /// <summary>上课期间不检测：读取本机 ClassIsland 课表，上课时间段内暂停全部监控检测，下课后自动恢复</summary>
+    public bool PauseDetectionDuringClass { get; set; }
+    /// <summary>手动指定的 ClassIsland 程序目录或 data 目录（留空则自动检索）</summary>
+    public string ClassIslandDir { get; set; } = "";
 }
 
 /// <summary>内容检测的录像来源：自带摄像头（自行选择本机摄像头）或联动教室监控·摄像头检测任务（沿用其摄像头参数）</summary>

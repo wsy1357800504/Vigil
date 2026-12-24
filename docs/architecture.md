@@ -54,19 +54,23 @@ Guanlan/
 - 并发约束：内容检测与屏幕监控互斥（启动一方会停止另一方），可与摄像头检测、实时检测同时运行；摄像头检测可与所有功能同时运行（同一物理摄像头仍互斥）。
 - 定时：内容检测 / 摄像头检测 / 实时检测 / 屏幕监控共用 `HolidayService.IsScheduleDayAllowed` 判定——法定放假日按该时段 `HolidayRun` 选项（默认不运行），调休补班日按工作日处理；`App` 启动时把该函数注入 `ScheduleHoliday.DayAllowed` 供 `CameraSchedulePeriod.IsInWindow` 使用。
 
-## 法定节假日、检查更新与看门狗服务
+## 法定节假日、上课期间不检测、检查更新与看门狗
 
 - `HolidayService`：内置 2026–2027 节假日表 + `数据\holidays.json` 缓存（jsDelivr 优先、GitHub API content 兜底）；`数据\holiday_overrides.json` 保存手动修正；`App` 启动后台刷新。
-- `UpdateService`：并行请求 Gitee Releases（`gitee.com/api/v5/repos/wsy1357800504/waking-vigil/releases`）、GitHub Releases 与 Gitee tags；通道过滤（stable 仅正式版，insider 含 insider 预发布），同版本优先 Gitee 安装包；`VersionKey` 负责版本比较；`DownloadInstallerAsync` 下载安装包到 `%TEMP%\GuanlanVigilUpdate` 并按 `SHA256SUMS.txt` 校验。
+- `ClassIslandService` / `ClassIslandTimetable`：上课期间不检测。自动检索本机 ClassIsland（运行进程 → 注册表 `classisland` 协议关联 → `%APPDATA%\ClassIsland\Data` 与常见安装目录 → 手动指定 `AppSettings.ClassIslandDir`），只读 `Settings.json` 与 `Profiles`（支持 `data` 子目录与集控档案 `_management-profile.json`）；`ClassIslandTimetable` 复刻当天课表选择（预定课表 `OrderedSchedules`、临时课表、课表群、多周轮换、禁用课程折叠）与当前时间点判定，返回上课中 / 课间 / 未到上课时间 / 已放学 / 今日无课表与下节课程。`ClassIslandService.ShouldPauseDetection()` 带 2.5 秒缓存；开启 `PauseDetectionDuringClass` 且当前上课时，`MonitorEngine`、`CameraTaskWorker`、`LiveTaskWorker`、`ContentEngine` 在检测入口仅保持预览（或跳过本轮检测），不触发、不截图、不录像、不提醒；恢复时软重置分析器避免跨段误报。
+- `UpdateService`：并行请求 Gitee Releases（`gitee.com/api/v5/repos/wsy1357800504/waking-vigil/releases`）、GitHub Releases 与 Gitee tags；通道过滤（stable 仅正式版，insider 含 insider 预发布），同版本优先 Gitee 安装包；`VersionKey` 负责版本比较；`DownloadInstallerAsync` 下载安装包到 `%TEMP%\GuanlanVigilUpdate` 并按 `SHA256SUMS.txt` 校验（Gitee 分卷 `.001/.002` 自动合并）。
 - `ExitGuardDialog` / `ExitGuardWindow`：退出与卸载验证（复用 `SecurityService.VerifyCredential` 的密码 / 恢复密钥 / TOTP）；`Guanlan.exe --verify-exit-guard` 供卸载程序调用，`数据\exit_guard.flag` 记录是否开启。
-- `GuardService` 与独立程序 `GuanlanGuard.exe`：Windows 服务 `GuanlanVigilGuard`（LocalSystem，自动启动，`WTSQueryUserToken` + `CreateProcessAsUser` 在活动会话以 High 优先级启动 `Guanlan.exe --minimized`）；主程序退出前写入 `C:\ProgramData\GuanlanVigilGuard\allow_exit.flag`，服务消费后不重启；`no_autostart.flag` 控制开机是否自动拉起；任务管理器「描述」由 csproj `AssemblyTitle` 自定义为「教室监控」。
+- `GuardService` 与独立程序 `GuanlanGuard.exe`：隐藏计划任务 `\Microsoft\Windows\GuanlanVigil\Guard`（Hidden=true、SYSTEM 身份、最高权限、BootTrigger + LogonTrigger 并每分钟重复触发兜底、IgnoreNew；`WTSQueryUserToken` + `CreateProcessAsUser` 在活动会话以 High 优先级启动 `Guanlan.exe --minimized`）；不再注册为 Windows 服务，安装时清理旧版 `GuanlanVigilGuard` 服务。主程序退出前写入 `C:\ProgramData\GuanlanVigilGuard\allow_exit.flag`，看门狗消费后不重启；`no_autostart.flag` 控制开机是否自动拉起；未登录时会持续重试拉起；任务管理器「描述」由 csproj `AssemblyTitle` 自定义为「教室监控」。`GuardService.IsServiceInstalled()` 通过 `TaskCache\Tree\Microsoft\Windows\GuanlanVigil\Guard`（或旧服务注册表项）判断看门狗是否已安装。
+- **监控窗按钮**：`App.ShowMonitorWindowForTask(kind, taskId)` 供任务卡片「监控窗」按钮调用；摄像头任务通过 `CameraEngine.PromoteToPrimary(taskId)` 把该任务设为主任务以切换监控窗预览；`FloatingWindow` 每 250ms 刷新状态并显示「上课中 · 暂停检测」。
+
 ## 三类监控引擎
 
 | 引擎 | 并发模型 | 互斥关系 |
 | --- | --- | --- |
-| 屏幕监控 `MonitorEngine` | 单任务；后台线程抓取检测区域画面 | 启动屏幕任务会停止运行中的摄像头任务；不影响实时检测 |
-| 摄像头监控 `CameraEngine` + `CameraTaskWorker` | 多任务并行；每个任务独立线程采集本机摄像头 | 启动摄像头任务会停止屏幕任务；同一物理摄像头只允许一个任务占用；不影响实时检测 |
-| 实时检测 `LiveEngine` + `LiveTaskWorker` | 多任务并行；每个任务独立线程拉取 RTSP 流 | 与屏幕、摄像头任务完全独立，可任意同时运行 |
+| 屏幕监控 `MonitorEngine` | 单任务；后台线程抓取检测区域画面 | 与内容检测互斥；与摄像头检测、实时检测可同时运行 |
+| 摄像头检测 `CameraEngine` + `CameraTaskWorker` | 多任务并行；每个任务独立线程采集本机摄像头 | 与其他功能可同时运行；同一物理摄像头只允许一个任务占用 |
+| 内容检测 `ContentEngine` | 多任务并行；按检查间隔读取前台窗口 / OCR / 联网 AI | 与屏幕监控互斥；与摄像头检测、实时检测可同时运行 |
+| 实时检测 `LiveEngine` + `LiveTaskWorker` | 多任务并行；每个任务独立线程拉取 RTSP 流 | 与屏幕、摄像头、内容检测完全独立，可任意同时运行 |
 
 `App.StopActive()` 会在停止主监控时一并停止实时检测任务；`LiveEngine.Dispose()` 在退出时后台释放所有连接。
 

@@ -32,7 +32,7 @@
                                 </Border>
                             </StackPanel>
                             <TextBlock Text="屏幕与摄像头智能监控 · 离线 AI · 教室大屏值守助手" FontSize="13.5" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap" />
-                            <TextBlock x:Name="AboutVersionText" Text="版本 dv1.2.1-insider1.0" FontSize="13" Foreground="{ThemeResource AccentSoftBrush}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="AboutVersionText" Text="版本 dv1.2.1" FontSize="13" Foreground="{ThemeResource AccentSoftBrush}" FontWeight="SemiBold" />
                             <TextBlock x:Name="AboutDeveloperText" Text="由 Vigil Dev Team 开发与维护" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" />
                             <TextBlock x:Name="AboutEditionText" Visibility="Collapsed" FontSize="12.5" Foreground="{ThemeResource WarnBrush}" TextWrapping="Wrap" />
                         </StackPanel>
@@ -165,7 +165,7 @@
                 <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="10">
                         <TextBlock Text="开发与反馈" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock x:Name="AboutFooterText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.1-insider1.0  ·  Vigil Dev Team。感谢使用本软件，欢迎通过发布渠道向 Vigil Dev Team 反馈使用体验与功能建议。" />
+                        <TextBlock x:Name="AboutFooterText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.1  ·  Vigil Dev Team。感谢使用本软件，欢迎通过发布渠道向 Vigil Dev Team 反馈使用体验与功能建议。" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Content="查看更新日志" Click="OpenChangelog_Click" Style="{StaticResource AccentButtonStyle}" FontSize="12" Padding="12,6" CornerRadius="6" />
                             <Button Content="重新打开欢迎页（配置向导）" Click="ReopenWelcome_Click" FontSize="12" Padding="12,6" CornerRadius="6" />

@@ -12,7 +12,11 @@ obj/
 录像/
 摄像头/
 实时检测/
+内容检测/
 导出/
+publish/
+publish_lite/
+GuanlanGuard/publish/
 *.log
 
 # 本地环境

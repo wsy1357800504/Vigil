@@ -11,7 +11,7 @@
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="使用说明" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextTitleBrush}" />
-            <TextBlock Text="Guanlan Vigil — 屏幕与摄像头智能监控 使用说明（dv1.2.1-insider1.0）" FontSize="13" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" />
+            <TextBlock Text="Guanlan Vigil — 屏幕与摄像头智能监控 使用说明（dv1.2.1）" FontSize="13" Foreground="{ThemeResource MutedBrush}" Margin="0,4,0,0" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,12">
@@ -78,7 +78,7 @@
                 <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="8">
                         <TextBlock Text="八、悬浮窗与主窗口标题栏" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="开始监控后默认显示悬浮窗（可在偏好设置中关闭）。悬浮窗置顶显示：可以按住顶部标题栏拖动；默认停靠在桌面右下角，如果挡住了检测区域会自动挪到其他角落。&#x0a;• 实时预览：显示检测区域画面（最高约 6 帧/秒），绿色框表示检测到的人员，黄色框表示画面变化或人形；左上角显示运行/暂停/冷却倒计时状态，右上角显示当前任务的检测方式。&#x0a;• 控制按钮：开始（继续上次任务）、暂停/继续、停止、历史（打开主界面的历史页）。&#x0a;• 灵敏度滑块：拖动即可即时调整全局检测灵敏度，与偏好设置中的滑块同步。&#x0a;• 显示/隐藏：点击标题栏右侧的隐藏按钮，或通过托盘菜单「显示/隐藏悬浮窗」来切换。&#x0a;• 主窗口标题栏：自定义标题栏左侧为Guanlan Vigil图标与「Guanlan Vigil 屏幕与摄像头智能监控」，右上角为全局「通知：开/关」按钮与「开机自启：开/关」按钮（整个软件窗口右上角，所有页面共享）以及系统的最小化、最大化/还原、关闭按钮；按住标题栏空白处可拖动窗口。&#x0a;• 外观与通知（偏好设置 → 外观与通知）：主题可选「跟随系统（默认）/ 浅色 / 深色」，主窗口与悬浮窗同步生效；「WinUI 3 亚克力（Acrylic）透明模糊背景」默认开启、可关闭（关闭后使用当前主题纯色背景；系统关闭透明效果或不支持时自动回退）；「全局通知」关闭后不再弹出任何托盘通知气泡（包括开机自启动提示、触发提醒、画面监测提醒、安全提醒、解锁提醒等），任务提示音不受影响。" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" Text="开始监控后默认显示悬浮窗（可在偏好设置中关闭）。悬浮窗置顶显示：可以按住顶部标题栏拖动；默认停靠在桌面右下角，如果挡住了检测区域会自动挪到其他角落。&#x0a;• 实时预览：显示检测区域画面（最高约 6 帧/秒），绿色框表示检测到的人员，黄色框表示画面变化或人形；左上角显示运行/暂停/冷却倒计时状态，右上角显示当前任务的检测方式。&#x0a;• 控制按钮：开始（继续上次任务）、暂停/继续、停止、历史（打开主界面的历史页）。&#x0a;• 灵敏度滑块：拖动即可即时调整全局检测灵敏度，与偏好设置中的滑块同步。&#x0a;• 显示/隐藏：点击标题栏右侧的隐藏按钮，或通过托盘菜单「显示/隐藏悬浮窗」来切换；误关闭悬浮监控窗后，可随时点击任务卡片上的「监控窗」按钮重新打开（屏幕监控与摄像头检测的每个任务旁都有）；多个摄像头任务同时运行时，点击某任务旁的「监控窗」会把监控窗切换为该任务的实时预览与状态。&#x0a;• 主窗口标题栏：自定义标题栏左侧为Guanlan Vigil图标与「Guanlan Vigil 屏幕与摄像头智能监控」，右上角为全局「通知：开/关」按钮与「开机自启：开/关」按钮（整个软件窗口右上角，所有页面共享）以及系统的最小化、最大化/还原、关闭按钮；按住标题栏空白处可拖动窗口。&#x0a;• 外观与通知（偏好设置 → 外观与通知）：主题可选「跟随系统（默认）/ 浅色 / 深色」，主窗口与悬浮窗同步生效；「WinUI 3 亚克力（Acrylic）透明模糊背景」默认开启、可关闭（关闭后使用当前主题纯色背景；系统关闭透明效果或不支持时自动回退）；「全局通知」关闭后不再弹出任何托盘通知气泡（包括开机自启动提示、触发提醒、画面监测提醒、安全提醒、解锁提醒等），任务提示音不受影响。&#x0a;• 上课期间不检测（偏好设置 → 上课期间不检测）：自动检索本机 ClassIsland（正在运行的 ClassIsland 进程 → 注册表 classisland 协议关联（便携版 / U 盘版）→ %APPDATA%\ClassIsland\Data 与常见安装目录，也可手动指定程序目录或 data 目录），读取课表档案并判断当前是否正在上课；开启后，上课时间段内屏幕监控、摄像头检测、实时检测与内容检测全部暂停检测（不触发、不截图、不录像、不播放提示音、不发送通知，遮挡 / 离线 / 声音异常提醒也暂停），下课后自动恢复；偏好设置中实时显示今日课表、当前时段与下节课程，页脚与悬浮窗显示「上课中 · 暂停检测」。课间、放学与法定节假日不暂停；未检测到 ClassIsland 课表时开关不生效。&#x0a;• 看门狗：以隐藏计划任务（位于 \Microsoft\Windows\GuanlanVigil\Guard，任务计划程序内隐藏、SYSTEM 身份）运行，不再注册为 Windows 服务，因此不会出现在系统服务列表与火绒启动项管理的「服务项」「计划任务」列表中；开机 / 登录自动启动并每分钟重复触发兜底，在活动用户会话拉起主程序（高优先级），主程序被结束后自动重新拉起。" />
                     </StackPanel>
                 </Border>
 
@@ -136,7 +136,7 @@
                 <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="8">
                         <TextBlock Text="十四、关于、版本与技术信息" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.1-insider1.0  ·  开发与维护：Vigil Dev Team  ·  开源许可：GPL-3.0。免责声明、隐私政策、开源许可与仓库链接详见主界面左侧「关于」页面。&#x0a;界面：WinUI 3（Windows App SDK 1.8，自包含，自定义 WinUI 风格标题栏）  ·  运行时：.NET 8（x64，自包含）  ·  图像处理：OpenCvSharp 4.11 / OpenCV 4.11  ·  摄像头：OpenCV VideoCapture（DirectShow/MSMF）  ·  视频播放：WinUI MediaPlayerElement  ·  离线人物检测模型：OpenCV Zoo MediaPipe Person Detection（Apache-2.0 许可）  ·  安装包：Inno Setup 6。&#x0a;系统要求：64 位 Windows 10 版本 2004（内部版本 19041）或更高版本 / Windows 11；建议 4 GB 以上内存；使用摄像头监控需要连接摄像头（或使用内置测试画面体验）。程序目录约 310 MB（含 .NET 与 Windows App SDK 运行时及离线模型）。" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.1  ·  开发与维护：Vigil Dev Team  ·  开源许可：GPL-3.0。免责声明、隐私政策、开源许可与仓库链接详见主界面左侧「关于」页面。&#x0a;界面：WinUI 3（Windows App SDK 1.8，自包含，自定义 WinUI 风格标题栏）  ·  运行时：.NET 8（x64，自包含）  ·  图像处理：OpenCvSharp 4.11 / OpenCV 4.11  ·  摄像头：OpenCV VideoCapture（DirectShow/MSMF）  ·  视频播放：WinUI MediaPlayerElement  ·  离线人物检测模型：OpenCV Zoo MediaPipe Person Detection（Apache-2.0 许可）  ·  安装包：Inno Setup 6。&#x0a;系统要求：64 位 Windows 10 版本 2004（内部版本 19041）或更高版本 / Windows 11；建议 4 GB 以上内存；使用摄像头监控需要连接摄像头（或使用内置测试画面体验）。程序目录约 310 MB（含 .NET 与 Windows App SDK 运行时及离线模型）。" />
                     </StackPanel>
                 </Border>
 

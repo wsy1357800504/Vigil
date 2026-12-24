@@ -15,6 +15,7 @@ public sealed partial class SettingsPage : Page
     private bool _loadingPrivacy;
     private bool _loadingAppearance;
     private bool _subscribed;
+    private Microsoft.UI.Xaml.DispatcherTimer? _classTimer;
 
     public SettingsPage()
     {
@@ -42,10 +43,17 @@ public sealed partial class SettingsPage : Page
             app.EngineStateUiChanged += OnExternalChange;
         }
         LoadFromStore();
+        if (_classTimer == null)
+        {
+            _classTimer = new Microsoft.UI.Xaml.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _classTimer.Tick += (_, _) => UpdateClassIslandStatus(false);
+        }
+        if (!_classTimer.IsEnabled) _classTimer.Start();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        try { if (_classTimer != null) _classTimer.Stop(); } catch { }
         if (!_subscribed) return;
         _subscribed = false;
         var app = App.Instance;
@@ -80,6 +88,65 @@ public sealed partial class SettingsPage : Page
         }
         catch { }
     }
+    private void UpdateClassIslandStatus(bool force)
+    {
+        try { ClassIslandStatusText.Text = ClassIslandService.DescribeForUi(force); } catch { }
+    }
+
+    private void LoadClassIslandUi()
+    {
+        bool prev = _loading;
+        _loading = true;
+        try
+        {
+            var s = App.Instance.Store.Settings;
+            PauseClassSwitch.IsOn = s.PauseDetectionDuringClass;
+            if (ClassIslandDirBox.FocusState == FocusState.Unfocused)
+                ClassIslandDirBox.Text = s.ClassIslandDir ?? "";
+        }
+        catch { }
+        finally { _loading = prev; }
+        UpdateClassIslandStatus(false);
+    }
+
+    private void PauseClassSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        try
+        {
+            var app = App.Instance;
+            bool on = PauseClassSwitch.IsOn;
+            app.Store.Settings.PauseDetectionDuringClass = on;
+            app.Store.SaveSettings();
+            UpdateClassIslandStatus(true);
+            ShowNotice(on
+                ? "已开启「上课期间不检测」：检测到 ClassIsland 课表且当前正在上课时，所有监控检测将自动暂停，下课后自动恢复。"
+                : "已关闭「上课期间不检测」。", InfoBarSeverity.Success);
+        }
+        catch (Exception ex) { ShowNotice("保存失败：" + ex.Message, InfoBarSeverity.Error); }
+    }
+
+    private void SaveClassIslandDir_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var app = App.Instance;
+            app.Store.Settings.ClassIslandDir = (ClassIslandDirBox.Text ?? "").Trim();
+            app.Store.SaveSettings();
+            UpdateClassIslandStatus(true);
+            ShowNotice(string.IsNullOrEmpty(app.Store.Settings.ClassIslandDir)
+                ? "已清除手动目录，改为自动检索 ClassIsland 课表。"
+                : "已保存 ClassIsland 目录并刷新课表状态。", InfoBarSeverity.Success);
+        }
+        catch (Exception ex) { ShowNotice("保存失败：" + ex.Message, InfoBarSeverity.Error); }
+    }
+
+    private void RefreshClassIsland_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateClassIslandStatus(true);
+        ShowNotice("已刷新 ClassIsland 课表状态。", InfoBarSeverity.Informational);
+    }
+
     private void LoadGuardHolidayUi()
     {
         try
@@ -193,6 +260,7 @@ public sealed partial class SettingsPage : Page
         finally { _loading = false; }
         UpdateSecurityUi();
         LoadGuardHolidayUi();
+        LoadClassIslandUi();
     }
 
     private void UpdateSensDesc()

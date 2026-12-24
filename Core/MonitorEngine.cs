@@ -60,6 +60,7 @@ public sealed class MonitorEngine : IDisposable
     private DateTime _lastDetectAt = DateTime.MinValue;
     private DateTime _lastHogAt = DateTime.MinValue;
     private DateTime _ignoreUntil = DateTime.MinValue;
+    private bool _classPaused; // 上课期间不检测：仅预览、不检测
     private DateTime _lastPreviewAt = DateTime.MinValue;
     private List<DetectionBox> _lastBoxes = new();
     private DateTime _lastBoxesAt = DateTime.MinValue;
@@ -276,6 +277,26 @@ public sealed class MonitorEngine : IDisposable
             return;
         }
 
+        // 上课期间不检测：当前正在上课（ClassIsland 课表）时仅保持预览、不检测不触发，下课后自动恢复
+        if (ClassIslandService.ShouldPauseDetection())
+        {
+            if (!_classPaused)
+            {
+                _classPaused = true;
+                SoftResetAnalyzers();
+            }
+            EmitPreview(bgrFull, task.Region, new List<DetectionBox>(), now);
+            return;
+        }
+        if (_classPaused)
+        {
+            _classPaused = false;
+            SoftResetAnalyzers();
+            _ignoreUntil = now.AddMilliseconds(220);
+            EmitPreview(bgrFull, task.Region, new List<DetectionBox>(), now);
+            return;
+        }
+
         // 从暂停恢复或忽略期：仅预览，不检测
         if (_resumeSoftReset)
         {
@@ -469,6 +490,7 @@ public sealed class MonitorEngine : IDisposable
         _videoStripBg = stripStyle.Background;
         _ring.Clear();
         SoftResetAnalyzers();
+        _classPaused = false;
         _lastPreviewAt = DateTime.MinValue;
     }
 

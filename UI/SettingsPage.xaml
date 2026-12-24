@@ -65,7 +65,23 @@
                             <PasswordBox x:Name="OnlineAiKeyBox" Grid.Row="1" Grid.Column="0" Header="API Key（可留空）" PlaceholderText="sk-..." />
                             <Button Grid.Row="1" Grid.Column="1" Content="保存联网 AI 设置" Click="SaveOnlineAi_Click" VerticalAlignment="Bottom" HorizontalAlignment="Left" Padding="12,6" />
                         </Grid>
-                        <TextBlock FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" Text="提示：服务已安装看门狗服务（GuanlanVigilGuard）时，开机自启由服务负责（随 Windows 启动并在程序被结束后自动拉起），任务管理器「启动」页不再显示本程序的自启项；应用内“开机自启”开关通过服务配置控制是否在开机时自动拉起。" />
+                        <TextBlock FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" Text="提示：已安装看门狗（隐藏计划任务，火绒启动项管理中不显示）时，开机自启由看门狗负责（随 Windows 启动并在程序被结束后自动拉起），任务管理器「启动」页不再显示本程序的自启项；应用内“开机自启”开关通过看门狗配置控制是否在开机时自动拉起。" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 上课期间不检测（ClassIsland 课表） -->
+                <Border x:Name="ClassIslandCard" Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="上课期间不检测（ClassIsland 课表）" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Text="自动读取本机 ClassIsland 的课表：当课表显示当前正在上课时，屏幕监控、摄像头检测、实时检测与内容检测全部暂停检测（不触发、不截图、不录像、不播放提示音、不发送通知），下课后自动恢复；课间、放学、法定节假日不暂停。" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Name="PauseClassSwitch" Header="上课期间不检测" OnContent="开启" OffContent="关闭" Toggled="PauseClassSwitch_Toggled" />
+                        <TextBlock x:Name="ClassIslandStatusText" FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" Text="正在检测 ClassIsland 课表…" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="ClassIslandDirBox" Width="360" PlaceholderText="可选：手动指定 ClassIsland 程序目录或 data 目录" />
+                            <Button Content="保存目录并刷新" Click="SaveClassIslandDir_Click" Padding="12,6" />
+                            <Button Content="刷新课表状态" Click="RefreshClassIsland_Click" Padding="12,6" />
+                        </StackPanel>
+                        <TextBlock FontSize="11.5" Foreground="{ThemeResource MutedBrush}" TextWrapping="Wrap" Text="自动检索顺序：正在运行的 ClassIsland 进程 → 注册表 classisland 协议关联（便携版 / U 盘版）→ %APPDATA%\ClassIsland\Data（安装版）与常见安装目录；自动识别 data 子目录与集控档案。未检测到课表时本开关不会生效；检测到课表后将在最多约 3 秒内自动判断是否在上课。" />
                     </StackPanel>
                 </Border>
 
@@ -241,7 +257,7 @@
                             <Button x:Name="CameraDirButton" Content="打开摄像头目录" Tag="camera" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                             <Button Content="打开数据目录" Tag="data" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                         </StackPanel>
-                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.1-insider1.0  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
+                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.1  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
                                    FontSize="11.5" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>
