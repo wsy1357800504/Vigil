@@ -1083,7 +1083,7 @@ public sealed class Store
                     var kept = new List<TriggerEvent>(source.Count);
                     foreach (var ev in source)
                     {
-                        if (ev.Time < cutoff) continue;
+                        if (!ev.IsLocked && ev.Time < cutoff) continue;
                         if (ev.IsTimeOnly) { kept.Add(ev); continue; }
                         ev.Files = ev.Files.Where(rel => File.Exists(AppPaths.ToAbs(rel))).ToList();
                         bool videoOk = !string.IsNullOrEmpty(ev.Video) && File.Exists(AppPaths.ToAbs(ev.Video));
@@ -1128,6 +1128,52 @@ public sealed class Store
 
                 int removedAlarms = Alarms.RemoveAll(a => a.Time < cutoff);
                 if (removedAlarms > 0) WriteJson(AppPaths.AlarmsFile, Alarms);
+
+                // 总容量上限兜底：超出上限时，按文件时间从旧到新清理（已锁定的重要事件及其文件不参与清理）
+                long maxTotal = settings.CleanupMaxTotalMB;
+                if (maxTotal > 0)
+                {
+                    var lockedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var ev in History.Concat(CameraHistory).Concat(LiveHistory).Where(e => e.IsLocked))
+                    {
+                        foreach (var rel in ev.Files)
+                        {
+                            var abs = AppPaths.ToAbs(rel);
+                            if (!string.IsNullOrEmpty(abs)) lockedFiles.Add(abs);
+                        }
+                        foreach (var rel in new[] { ev.Video, ev.TimeImage, ev.Thumbnail })
+                        {
+                            var abs = AppPaths.ToAbs(rel);
+                            if (!string.IsNullOrEmpty(abs)) lockedFiles.Add(abs);
+                        }
+                    }
+                    var allFiles = new List<FileInfo>();
+                    foreach (var root in new[] { AppPaths.ShotsDir, AppPaths.VideosDir, AppPaths.CameraShotsDir, AppPaths.CameraVideosDir, AppPaths.LiveShotsDir, AppPaths.LiveVideosDir })
+                    {
+                        try
+                        {
+                            if (!Directory.Exists(root)) continue;
+                            foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                                allFiles.Add(new FileInfo(f));
+                        }
+                        catch { }
+                    }
+                    long total = 0;
+                    foreach (var f in allFiles.OrderBy(f => f.LastWriteTimeUtc))
+                    {
+                        try
+                        {
+                            if (!f.Exists) continue;
+                            if (lockedFiles.Contains(f.FullName)) continue;
+                            total += f.Length;
+                            if (total <= maxTotal * 1024L * 1024L) continue;
+                            f.Delete();
+                            result.FilesDeleted++;
+                            result.BytesFreed += f.Length;
+                        }
+                        catch { }
+                    }
+                }
 
                 Settings.LastCleanupAt = DateTime.Now;
                 WriteJson(AppPaths.SettingsFile, Settings);

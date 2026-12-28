@@ -284,6 +284,8 @@ public sealed partial class CameraPage : Page
         app.ShowNotice(wasActive
             ? $"摄像头任务「{updated.Name}」已保存，并已按新配置重新开始监控。"
             : $"摄像头任务「{updated.Name}」已保存。");
+        if (!task.TimetableDutyEnabled && updated.TimetableDutyEnabled)
+            await Ui.ShowTimetableDutyHintAsync(this);
     }
 
     private async System.Threading.Tasks.Task DeleteTaskAsync(CameraTask task)
@@ -320,6 +322,8 @@ public sealed partial class CameraPage : Page
         if (result != ContentDialogResult.Primary || dialog.ResultTask == null) return;
         app.Store.AddOrUpdateCameraTask(dialog.ResultTask);
         app.ShowNotice($"摄像头任务「{dialog.ResultTask.Name}」已创建，点击「开始」即可开始摄像头监控。");
+        if (dialog.ResultTask.TimetableDutyEnabled)
+            await Ui.ShowTimetableDutyHintAsync(this);
     }
 
     private async void CleanupButton_Click(object sender, RoutedEventArgs e)

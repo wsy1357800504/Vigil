@@ -171,6 +171,19 @@
                            FontSize="11" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" />
             </StackPanel>
 
+            <!-- 课表值守（除上课外全时段） -->
+            <StackPanel Spacing="8">
+                <ToggleSwitch x:Name="TimetableDutySwitch" Header="课表值守（除上课外全时段）" OnContent="开启" OffContent="关闭" Toggled="TimetableDutySwitch_Toggled" />
+                <ContentControl x:Name="TimetableDutyPanel" IsEnabled="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False">
+                    <StackPanel Spacing="10">
+                        <NumberBox x:Name="DutyStopBeforeBox" Header="每节课开始前提前停止值守（分钟）" Value="5" Minimum="0" Maximum="120" SpinButtonPlacementMode="Compact" />
+                        <NumberBox x:Name="DutyStartAfterBox" Header="放学（最后一节课结束）后延迟开始值守（分钟）" Value="10" Minimum="0" Maximum="240" SpinButtonPlacementMode="Compact" />
+                    </StackPanel>
+                </ContentControl>
+                <TextBlock Text="依据 ClassIsland 课表自动启停：上课（含每节课开始前提前停止的分钟数）暂停值守，课间与放学后自动值守；未检测到课表或当日无课时全天值守。开启后「定时自动开始 / 停止」不再生效。此功能建议搭配 ClassIsland 集控使用，确保教室端课表数据准确。"
+                           FontSize="11" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+
             <TextBox x:Name="NoteBox" Header="备注（可选，会记录到事件中）" PlaceholderText="例如：教室大屏广角摄像头，监控讲台区域" MaxLength="100" />
             <TextBlock x:Name="ValidationText" Foreground="{ThemeResource BadBrush}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" />
         </StackPanel>

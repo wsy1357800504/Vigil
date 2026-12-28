@@ -82,6 +82,10 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             OcclusionSecondsBox.Value = Math.Clamp(editing.OcclusionThresholdSeconds < 3 ? 8 : editing.OcclusionThresholdSeconds, 3, 600);
             ScheduleSwitch.IsOn = editing.ScheduleEnabled;
             SchedulePanel.IsEnabled = editing.ScheduleEnabled;
+            TimetableDutySwitch.IsOn = editing.TimetableDutyEnabled;
+            TimetableDutyPanel.IsEnabled = editing.TimetableDutyEnabled;
+            DutyStopBeforeBox.Value = Math.Clamp(editing.DutyStopBeforeClassMinutes, 0, 120);
+            DutyStartAfterBox.Value = Math.Clamp(editing.DutyStartAfterSchoolMinutes, 0, 240);
             var srcPeriods = (editing.SchedulePeriods ?? new List<CameraSchedulePeriod>()).Where(p => p != null).Select(p => p.Clone()).ToList();
             if (srcPeriods.Count == 0) srcPeriods.Add(new CameraSchedulePeriod());
             foreach (var p in srcPeriods) AddPeriodEditor(p);
@@ -118,6 +122,8 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             OcclusionSecondsBox.Value = 8;
             ScheduleSwitch.IsOn = false;
             SchedulePanel.IsEnabled = false;
+            TimetableDutySwitch.IsOn = false;
+            TimetableDutyPanel.IsEnabled = false;
             AddPeriodEditor(new CameraSchedulePeriod());
         }
         VideoSecondsBox.IsEnabled = VideoSwitch.IsOn;
@@ -292,6 +298,18 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
         UpdateScheduleWarning();
     }
 
+    private void TimetableDutySwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (TimetableDutyPanel != null) TimetableDutyPanel.IsEnabled = TimetableDutySwitch.IsOn;
+        if (TimetableDutySwitch.IsOn)
+        {
+            // 开启课表值守时，关闭定时时段模式（两者互斥，课表值守优先）
+            if (ScheduleSwitch.IsOn) ScheduleSwitch.IsOn = false;
+            if (SchedulePanel != null) SchedulePanel.IsEnabled = false;
+        }
+        UpdateScheduleWarning();
+    }
+
     private static string DayLabel(DayOfWeek d) => d switch
     {
         DayOfWeek.Monday => "一",
@@ -459,7 +477,7 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
             Fail("请至少开启「保存触发截图」或「录制触发短视频」中的一项，否则触发时不会保存任何记录。", args);
             return;
         }
-        if (ScheduleSwitch.IsOn)
+        if (ScheduleSwitch.IsOn && !TimetableDutySwitch.IsOn)
         {
             if (_periodEditors.Count == 0)
             {
@@ -522,7 +540,10 @@ public sealed partial class CameraTaskEditorDialog : ContentDialog
         v.AlarmRecordEnabled = AlarmRecordSwitch.IsOn;
         v.OcclusionCheckEnabled = OcclusionSwitch.IsOn;
         v.OcclusionThresholdSeconds = ReadNumber(OcclusionSecondsBox, 8, 3, 600);
-        v.ScheduleEnabled = ScheduleSwitch.IsOn;
+        v.TimetableDutyEnabled = TimetableDutySwitch.IsOn;
+        v.DutyStopBeforeClassMinutes = Math.Clamp((int)Math.Round(DutyStopBeforeBox.Value), 0, 120);
+        v.DutyStartAfterSchoolMinutes = Math.Clamp((int)Math.Round(DutyStartAfterBox.Value), 0, 240);
+        v.ScheduleEnabled = TimetableDutySwitch.IsOn ? false : ScheduleSwitch.IsOn;
         var periods = CollectPeriods();
         v.SchedulePeriods = periods;
         var firstPeriod = periods.FirstOrDefault();

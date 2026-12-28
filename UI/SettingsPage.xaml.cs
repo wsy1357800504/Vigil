@@ -813,6 +813,11 @@ public sealed partial class SettingsPage : Page
         panel.Children.Add(pwd1);
         panel.Children.Add(pwd2);
         panel.Children.Add(err);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "如忘记密码，可使用个人恢复密钥、开发者恢复密钥或开发者验证器一次性验证码解锁；如无法解锁，请联系开发者：QQ 18065868，手机 15160487503（紧急时使用）。",
+            TextWrapping = TextWrapping.Wrap, Foreground = Ui.Soft, FontSize = 11.5
+        });
         string? chosenNew = null;
         AuthMethod chosenMethod = AuthMethod.Password;
         string chosenCred = "";

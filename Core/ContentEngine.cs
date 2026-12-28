@@ -181,6 +181,7 @@ public sealed class ContentEngine : IDisposable
         string dateKey = now.ToString("yyyyMMdd");
         foreach (var t in tasks)
         {
+            if (t.TimetableDutyEnabled) { HandleTimetableDuty(t, now, dateKey); continue; }
             if (!t.ScheduleEnabled) continue;
             var periods = t.SchedulePeriods ?? new();
             for (int i = 0; i < periods.Count; i++)
@@ -216,6 +217,32 @@ public sealed class ContentEngine : IDisposable
                 }
             }
         }
+    }
+
+    /// <summary>课表值守：按 ClassIsland 课表自动启停（除上课外全时段；状态变化时才动作，手动停止在下次状态切换前不被覆盖）</summary>
+    private void HandleTimetableDuty(ContentTask t, DateTime now, string dateKey)
+    {
+        bool active = ClassIslandDuty.IsActive(now, t.DutyStopBeforeClassMinutes, t.DutyStartAfterSchoolMinutes, out string reason);
+        string key = $"T|{t.Id}|DUTY";
+        string mark = dateKey + "_" + (active ? "1" : "0");
+        if (_scheduleMarks.TryGetValue(key, out var last) && last == mark) return;
+        _scheduleMarks[key] = mark;
+        try
+        {
+            if (active)
+            {
+                if (!IsTaskRunning(t.Id))
+                {
+                    var latest = _store.FindContentTask(t.Id) ?? t;
+                    Start(latest);
+                }
+            }
+            else
+            {
+                if (IsTaskRunning(t.Id)) Stop(t.Id);
+            }
+        }
+        catch { }
     }
 
     public void Dispose()

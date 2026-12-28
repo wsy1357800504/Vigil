@@ -1,4 +1,4 @@
----
+﻿---
 title: 安装与快速上手
 ---
 
@@ -36,21 +36,21 @@ title: 安装与快速上手
 
 ## 安装（完整版）与覆盖升级
 
-1. 运行 `GuanlanVigil_Setup_dv1.2.2.exe`（需要管理员权限，用于注册看门狗隐藏计划任务 `\Microsoft\Windows\GuanlanVigil\Guard`）。
+1. 运行 `GuanlanVigil_Setup_dv1.2.3-insider1.0.exe`（需要管理员权限，用于注册看门狗隐藏计划任务 `\Microsoft\Windows\GuanlanVigil\Guard`）。
 2. 安装向导采用品牌化界面（自绘欢迎页、侧栏插画、浅色 / 深色自适应），始终显示「选择目标位置」页面，默认目录为 `F:\GuanlanVigil`，可自由修改。
 3. **更新覆盖旧版本**：安装程序使用与 `dv1.2.0` 相同的 AppId，会自动识别旧版安装（含旧的每用户安装），先迁移旧目录的 `数据 / 截图 / 录像 / 摄像头 / 实时检测 / 内容检测 / 导出` 到新目录，再静默卸载旧版本；当前机器级同一 AppId 的旧版由安装程序自动覆盖升级，程序文件被替换，用户数据保留。
 4. 安装完成后创建开始菜单与桌面快捷方式（`Guanlan Vigil`、`Guanlan Vigil Help`、`Uninstall Guanlan Vigil`），并移除旧版用户级 Run 自启项，由看门狗隐藏计划任务负责随 Windows 启动；升级时会自动停止并删除旧版 `GuanlanVigilGuard` Windows 服务。
 5. 静默安装示例（用于学校信息中心批量部署，需要已提升权限的命令行）：
 
    ```bat
-   GuanlanVigil_Setup_dv1.2.2.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="D:\GuanlanVigil" /TASKS="desktopicon"
+   GuanlanVigil_Setup_dv1.2.3-insider1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="D:\GuanlanVigil" /TASKS="desktopicon"
    ```
 
 > 若旧版开启了「退出 / 卸载验证」，卸载旧版时会要求验证应用锁凭据；静默卸载会被阻止。
 
 ## 便携版（精简版）
 
-- 将 `GuanlanVigil_PortableLite_dv1.2.2.zip` 完整解压到任意目录（压缩包内为 `GuanlanVigil_PortableLite\` 文件夹），运行 `Guanlan.exe` 即可。
+- 将 `GuanlanVigil_PortableLite_dv1.2.3-insider1.0.zip` 完整解压到任意目录（压缩包内为 `GuanlanVigil_PortableLite\` 文件夹），运行 `Guanlan.exe` 即可。
 - 所有数据（`数据\`、`截图\`、`录像\`、`导出\`）都保存在程序所在目录；删除该目录即可彻底移除。
 - 同一份文件夹可复制到 U 盘或另一台 64 位 Windows 10 2004+ / Windows 11 电脑使用；升级时退出旧版后直接覆盖程序文件并保留 `数据\` 等目录即可。
 

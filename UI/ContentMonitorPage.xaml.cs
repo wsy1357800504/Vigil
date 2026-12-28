@@ -110,6 +110,8 @@ public sealed partial class ContentMonitorPage : Page
                 app.Store.AddOrUpdateContentTask(dlg.ResultTask);
                 if (wasRunning) app.ContentEngine.UpdateRunning(app.Store.FindContentTask(t.Id) ?? dlg.ResultTask);
                 Refresh();
+                if (!t.TimetableDutyEnabled && dlg.JustEnabledTimetableDuty)
+                    await Ui.ShowTimetableDutyHintAsync(this);
             }
             catch (Exception ex) { ShowNotice("编辑失败：" + ex.Message, InfoBarSeverity.Error); }
         };
@@ -151,6 +153,8 @@ public sealed partial class ContentMonitorPage : Page
             app.Store.AddOrUpdateContentTask(dlg.ResultTask);
             Refresh();
             ShowNotice($"已创建内容检测任务「{dlg.ResultTask.Name}」，点击「开始」运行。", InfoBarSeverity.Success);
+            if (dlg.JustEnabledTimetableDuty)
+                await Ui.ShowTimetableDutyHintAsync(this);
         }
         catch (Exception ex) { ShowNotice("创建失败：" + ex.Message, InfoBarSeverity.Error); }
     }

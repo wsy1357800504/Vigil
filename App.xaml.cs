@@ -13,7 +13,7 @@ public partial class App : Application
 {
     public static App Instance { get; private set; } = null!;
     public const string BrandName = "Guanlan Vigil";
-    public const string VersionLabel = "dv1.2.2";
+    public const string VersionLabel = "dv1.2.3-insider1.0";
     public const string DeveloperName = "Vigil Dev Team";
     public const string Tagline = "屏幕与摄像头智能监控";
 

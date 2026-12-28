@@ -20,6 +20,18 @@ public sealed class ClassIslandTimetableStatus
     /// <summary>下节课程文本，例如「下节：第3节 10:00–10:45 英语」</summary>
     public string NextText { get; init; } = "";
     public string Detail { get; init; } = "";
+
+    /// <summary>今日课表时段（TimeType：0=上课 1=课间 2=其它），供课表值守等自动化计算使用</summary>
+    public List<DutyPeriod> Periods { get; init; } = new();
+}
+
+/// <summary>课表值守用的单个课表时段</summary>
+public sealed class DutyPeriod
+{
+    public TimeSpan Start { get; init; }
+    public TimeSpan End { get; init; }
+    /// <summary>0=上课 1=课间 2=其它</summary>
+    public int Type { get; init; }
 }
 
 /// <summary>
@@ -316,6 +328,14 @@ public static class ClassIslandTimetable
                 nextText = $"下节：第{Math.Max(1, ni + 1)}节 {Fmt(next.Start)}–{Fmt(next.End)}" + (subj.Length > 0 ? " " + subj : "");
             }
 
+            // 汇总今日有效时段（剔除被折叠/禁用的项），供课表值守自动启停计算
+            var periods = new List<DutyPeriod>();
+            foreach (var it in display)
+            {
+                if (removed.Contains(it)) continue;
+                periods.Add(new DutyPeriod { Start = it.Start, End = it.End, Type = it.TimeType });
+            }
+
             return new ClassIslandTimetableStatus
             {
                 Found = true,
@@ -327,7 +347,8 @@ public static class ClassIslandTimetable
                 InClass = inClass,
                 StateLabel = stateLabel,
                 CurrentText = currentText,
-                NextText = nextText
+                NextText = nextText,
+                Periods = periods
             };
         }
         catch (Exception ex)

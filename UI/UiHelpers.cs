@@ -120,6 +120,26 @@ public static class Ui
         return await dialog.ShowAsync();
     }
 
+    /// <summary>开启「课表值守（除上课外全时段）」后的提示弹窗：建议搭配 ClassIsland 集控使用</summary>
+    public static async Task ShowTimetableDutyHintAsync(Page page)
+    {
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                Title = "课表值守（除上课外全时段）已开启",
+                Content = "本任务将依据本机 ClassIsland 课表自动启停：上课（含每节课开始前提前停止的分钟数）暂停监控，课间与放学（最后一节课结束后延迟设定分钟数）自动值守；未检测到课表或当日无课时全天监控。\n\n此功能建议搭配 ClassIsland 集控使用，以确保教室端课表数据准确、统一；未部署集控时，请确认教室电脑上的 ClassIsland 课表为最新。",
+                PrimaryButtonText = "知道了",
+            }.Themed();
+            dlg.Resources["ContentDialogSmokeFill"] = DialogDimBrush;
+            dlg.Resources["ContentDialogDimmingThemeBrush"] = DialogDimBrush;
+            dlg.Opened += (_, _) => ApplyDialogDimming(dlg);
+            dlg.XamlRoot ??= page.XamlRoot ?? App.Instance?.MainWindow?.Content?.XamlRoot;
+            await dlg.ShowAsync();
+        }
+        catch { }
+    }
+
     /// <summary>
     /// WinUI 3 的 ContentDialog 弹出层在对话框尺寸较大时会额外放置一层浅色遮罩（#99FFFFFF），
     /// 在深色主题下会把主窗口遮成灰白色。这里在对话框打开后把弹出层中的遮罩矩形统一改为半透明黑色，

@@ -27,6 +27,11 @@ public static class ExitGuardDialog
         panel.Children.Add(rec);
         panel.Children.Add(totp);
         panel.Children.Add(err);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "如无法验证，请联系开发者：QQ 18065868，手机 15160487503（紧急时使用）。",
+            FontSize = 11.5, Foreground = Ui.Soft, TextWrapping = TextWrapping.Wrap
+        });
         bool ok = false;
         var dlg = new ContentDialog
         {
@@ -79,6 +84,11 @@ public sealed class ExitGuardWindow : Window
         sp.Children.Add(new TextBlock { Text = action, FontSize = 19, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Ui.Light, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = "请任选一种方式验证身份（应用密码 / 个人恢复密钥 / 开发者验证器一次性验证码）：", FontSize = 12.5, Foreground = Ui.Soft, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(_pwd); sp.Children.Add(_rec); sp.Children.Add(_totp); sp.Children.Add(_err);
+        sp.Children.Add(new TextBlock
+        {
+            Text = "如无法验证，请联系开发者：QQ 18065868，手机 15160487503（紧急时使用）。",
+            FontSize = 11.5, Foreground = Ui.Soft, TextWrapping = TextWrapping.Wrap
+        });
         var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         var cancel = new Button { Content = "取消" };
         var ok = new Button { Content = "验证", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };

@@ -81,6 +81,20 @@
                 <CheckBox x:Name="DayMon" Content="周一" /><CheckBox x:Name="DayTue" Content="周二" /><CheckBox x:Name="DayWed" Content="周三" /><CheckBox x:Name="DayThu" Content="周四" />
                 <CheckBox x:Name="DayFri" Content="周五" /><CheckBox x:Name="DaySat" Content="周六" /><CheckBox x:Name="DaySun" Content="周日" />
             </StackPanel>
+
+            <!-- 课表值守（除上课外全时段） -->
+            <StackPanel Spacing="6">
+                <CheckBox x:Name="TimetableDutyChk" Content="课表值守（除上课外全时段，依据 ClassIsland 课表自动启停）" Checked="TimetableDutyChk_Changed" Unchecked="TimetableDutyChk_Changed" />
+                <ContentControl x:Name="TimetableDutyPanel" IsEnabled="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False" Margin="20,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <NumberBox x:Name="DutyStopBeforeBox" Header="每节课开始前提前停止（分钟）" Value="5" Minimum="0" Maximum="120" SpinButtonPlacementMode="Compact" Width="190" />
+                        <NumberBox x:Name="DutyStartAfterBox" Header="放学后延迟开始（分钟）" Value="10" Minimum="0" Maximum="240" SpinButtonPlacementMode="Compact" Width="190" />
+                    </StackPanel>
+                </ContentControl>
+                <TextBlock Text="上课（含每节课开始前提前停止的分钟数）暂停检测，课间与放学后自动值守；未检测到课表或当日无课时全天检测。开启后上方「定时自动开始 / 停止」不再生效。此功能建议搭配 ClassIsland 集控使用，确保教室端课表数据准确。"
+                           FontSize="11" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+
             <TextBox x:Name="NoteBox" Header="备注（可选）" MaxLength="200" />
             <TextBlock x:Name="ErrText" Foreground="{ThemeResource BadBrush}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" />
         </StackPanel>

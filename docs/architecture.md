@@ -113,3 +113,16 @@ Guanlan/
 3. 网段扫描结果中的设备指纹（`NetworkScanner`）也可按品牌追加识别规则。
 
 下一步：[从源码构建](build.md) · [版本记录](changelog.md)
+
+
+## 课表值守与存储治理（dv1.2.3-insider1.0 新增）
+
+### 课表值守
+- 依赖 ClassIslandTimetable 服务读取本机 ClassIsland 课表档案（Profiles\*.json 与 Settings.json），汇总今日有效时段（上课 / 课间 / 其它）。
+- ClassIslandDuty 服务按当前时刻判定是否应处于值守状态：上课（含每节课开始前 DutyStopBeforeClassMinutes 分钟提前停止）暂停；课间与放学（最后一节课结束后延迟 DutyStartAfterSchoolMinutes 分钟）自动值守；未检测到课表或当日无课时全天值守。
+- CameraEngine 与 ContentEngine 的 CheckSchedules 中接入 HandleTimetableDuty，仅在状态变化时启动 / 停止任务，避免频繁重复操作；与「定时自动开始 / 停止」互斥，课表值守优先。
+
+### 存储治理
+- RunCleanup 中新增 IsLocked 字段判定：锁定的重要事件及其媒体文件不参与自动清理。
+- 新增 CleanupMaxTotalMB 媒体文件总容量上限，超出时按文件时间从旧到新兜底清理（跳过已锁定文件）。
+- 原有 KeepDays（保留天数）与 MaxFilesPerTask（每任务最大文件数）继续生效。

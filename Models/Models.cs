@@ -422,6 +422,8 @@ public sealed class AppSettings
     public bool CleanupEnabled { get; set; } = true;
     public int KeepDays { get; set; } = 30;
     public int MaxFilesPerTask { get; set; } = 500;
+    /// <summary>媒体文件总容量上限（MB，0=不限制），超过时按时间从旧到新清理（重要事件除外）</summary>
+    public long CleanupMaxTotalMB { get; set; } = 0;
 
     public int PreviewFps { get; set; } = 6;
     public string LastTaskId { get; set; } = "";
@@ -519,6 +521,14 @@ public sealed class ContentTask
     // 定时（法定节假日默认不运行，可勾选运行；调休补班日按工作日）
     public bool ScheduleEnabled { get; set; }
     public List<CameraSchedulePeriod> SchedulePeriods { get; set; } = new();
+
+    /// <summary>课表值守（除上课外全时段）：依据 ClassIsland 课表自动启停，上课（含提前停止）暂停、课间与放学后值守</summary>
+    public bool TimetableDutyEnabled { get; set; }
+    /// <summary>课表值守：放学（最后一节课结束）后延迟开始值守的分钟数</summary>
+    public int DutyStartAfterSchoolMinutes { get; set; } = 10;
+    /// <summary>课表值守：每节课开始前提前停止值守的分钟数</summary>
+    public int DutyStopBeforeClassMinutes { get; set; } = 5;
+
     public string Note { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
@@ -677,6 +687,13 @@ public sealed class CameraTask
     public string ScheduleStop { get; set; } = "18:00";
     public bool[] ScheduleDays { get; set; } = { true, true, true, true, true, true, true };
 
+    /// <summary>课表值守（除上课外全时段）：依据 ClassIsland 课表自动启停，上课（含提前停止）暂停、课间与放学后值守</summary>
+    public bool TimetableDutyEnabled { get; set; }
+    /// <summary>课表值守：放学（最后一节课结束）后延迟开始值守的分钟数</summary>
+    public int DutyStartAfterSchoolMinutes { get; set; } = 10;
+    /// <summary>课表值守：每节课开始前提前停止值守的分钟数</summary>
+    public int DutyStopBeforeClassMinutes { get; set; } = 5;
+
     public string Note { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
@@ -709,6 +726,7 @@ public sealed class CameraTask
 
     public string DescribeSchedule()
     {
+        if (TimetableDutyEnabled) return "课表值守（除上课外全时段）";
         if (!ScheduleEnabled) return "手动";
         var periods = SchedulePeriods ?? new List<CameraSchedulePeriod>();
         if (periods.Count == 0) return "未设置时段";
@@ -879,6 +897,8 @@ public sealed class TriggerEvent
     public string Behavior { get; set; } = "";
     /// <summary>时间来源标记（实时检测：NT=网络/设备时间，LT=电脑本地时间；其余为空）</summary>
     public string TimeSource { get; set; } = "";
+    /// <summary>重要事件：标记后自动清理时保留，不随保留天数/容量上限删除</summary>
+    public bool IsLocked { get; set; }
 
     [JsonIgnore]
     public bool IsTimeOnly => string.IsNullOrEmpty(Video) && Files.Count == 0 && string.IsNullOrEmpty(TimeImage);

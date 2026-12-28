@@ -372,6 +372,7 @@ public sealed class CameraEngine : IDisposable
 
         foreach (var t in tasks)
         {
+            if (t.TimetableDutyEnabled) { HandleTimetableDuty(t, now, dateKey); continue; }
             if (!t.ScheduleEnabled) continue;
             var periods = t.SchedulePeriods ?? new List<CameraSchedulePeriod>();
             for (int i = 0; i < periods.Count; i++)
@@ -422,6 +423,34 @@ public sealed class CameraEngine : IDisposable
         var periods = task.SchedulePeriods;
         if (periods == null) return false;
         return periods.Any(p => p != null && p.IsInWindow(now));
+    }
+
+    /// <summary>课表值守：按 ClassIsland 课表自动启停（除上课外全时段；状态变化时才动作，手动停止在下次状态切换前不被覆盖）</summary>
+    private void HandleTimetableDuty(CameraTask t, DateTime now, string dateKey)
+    {
+        bool active = ClassIslandDuty.IsActive(now, t.DutyStopBeforeClassMinutes, t.DutyStartAfterSchoolMinutes, out string reason);
+        string key = $"C|{t.Id}|DUTY";
+        string mark = dateKey + "_" + (active ? "1" : "0");
+        if (_scheduleMarks.TryGetValue(key, out var last) && last == mark) return;
+        _scheduleMarks[key] = mark;
+        try
+        {
+            if (active)
+            {
+                if (!IsTaskRunning(t.Id))
+                {
+                    // 屏幕任务如被课表值守的摄像头任务拉起，先停屏幕任务（与定时启动一致，避免画面互抢）
+                    if (BeforeScheduleStart != null) { try { BeforeScheduleStart(); } catch { } }
+                    var latest = _store.FindCameraTask(t.Id) ?? t;
+                    Start(latest);
+                }
+            }
+            else
+            {
+                if (IsTaskRunning(t.Id)) Stop(t.Id);
+            }
+        }
+        catch { }
     }
 
     private void MaybeRunPeriodicCleanup(DateTime now)

@@ -160,6 +160,11 @@
                         <Button Grid.Column="1" Content="恢复密钥解锁" Click="LockRecovery_Click" Padding="12,6" />
                     </Grid>
                     <TextBlock x:Name="LockHint" FontSize="11.5" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" />
+                    <Border Height="1" Background="{ThemeResource CardStrokeBrush}" Margin="0,4,0,4" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="联系开发者" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextSoftBrush}" />
+                        <TextBlock Text="QQ：18065868    手机：15160487503（紧急时使用）" FontSize="12" Foreground="{ThemeResource AccentSoftBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>

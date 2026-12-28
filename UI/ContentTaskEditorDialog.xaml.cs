@@ -41,6 +41,10 @@ public sealed partial class ContentTaskEditorDialog : ContentDialog
         AfterLeaveBox.Value = t.AfterLeaveSeconds; MaxRecordBox.Value = t.MaxRecordSeconds;
         SoundChk.IsChecked = t.SoundEnabled; NotifyChk.IsChecked = t.NotificationEnabled; AlarmChk.IsChecked = t.AlarmRecordEnabled;
         ScheduleChk.IsChecked = t.ScheduleEnabled; HolidayRunChk.IsChecked = t.SchedulePeriods.FirstOrDefault()?.HolidayRun == true;
+        TimetableDutyChk.IsChecked = t.TimetableDutyEnabled;
+        TimetableDutyPanel.IsEnabled = t.TimetableDutyEnabled;
+        DutyStopBeforeBox.Value = Math.Clamp(t.DutyStopBeforeClassMinutes, 0, 120);
+        DutyStartAfterBox.Value = Math.Clamp(t.DutyStartAfterSchoolMinutes, 0, 240);
         var p = t.SchedulePeriods.FirstOrDefault();
         StartBox.Text = p?.Start ?? "08:00"; StopBox.Text = p?.Stop ?? "18:00";
         var days = p?.Days ?? new[] { true, true, true, true, true, true, true };
@@ -128,6 +132,17 @@ public sealed partial class ContentTaskEditorDialog : ContentDialog
         ErrText.Text = msg; ErrText.Visibility = Visibility.Visible;
     }
 
+    private void TimetableDutyChk_Changed(object sender, RoutedEventArgs e)
+    {
+        bool on = TimetableDutyChk.IsChecked == true;
+        TimetableDutyPanel.IsEnabled = on;
+        if (on)
+        {
+            // 课表值守与定时互斥，开启课表值守后关闭定时
+            ScheduleChk.IsChecked = false;
+        }
+    }
+
     private async void ContentDialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
         ErrText.Visibility = Visibility.Collapsed;
@@ -135,7 +150,7 @@ public sealed partial class ContentTaskEditorDialog : ContentDialog
         if (name.Length == 0) { args.Cancel = true; ShowErr("请填写任务名称。"); return; }
         bool anyMethod = ScanTitleChk.IsChecked == true || ScanProcChk.IsChecked == true || ScanUrlChk.IsChecked == true || ScanOcrChk.IsChecked == true;
         if (!anyMethod && RecogBox.SelectedIndex == 0) { args.Cancel = true; ShowErr("请至少选择一种黑名单识别方式（窗口标题 / 进程名 / 地址栏 URL / OCR）。"); return; }
-        if (ScheduleChk.IsChecked == true)
+        if (ScheduleChk.IsChecked == true && TimetableDutyChk.IsChecked != true)
         {
             if (!ParseHm(StartBox.Text) || !ParseHm(StopBox.Text)) { args.Cancel = true; ShowErr("定时时间格式应为 HH:mm（例如 08:00）。"); return; }
             bool anyDay = DayVal(DaySun) || DayVal(DayMon) || DayVal(DayTue) || DayVal(DayWed) || DayVal(DayThu) || DayVal(DayFri) || DayVal(DaySat);
@@ -174,7 +189,10 @@ public sealed partial class ContentTaskEditorDialog : ContentDialog
         t.CameraIndex = camIdx; t.CameraName = camName; t.MirrorHorizontal = MirrorChk.IsChecked == true; t.LinkedCameraTaskId = linked;
         t.AfterLeaveSeconds = Math.Clamp(afterLeave, 0, 120); t.MaxRecordSeconds = Math.Clamp(maxRec, 5, 600);
         t.SoundEnabled = SoundChk.IsChecked == true; t.NotificationEnabled = NotifyChk.IsChecked == true; t.AlarmRecordEnabled = AlarmChk.IsChecked == true;
-        t.ScheduleEnabled = ScheduleChk.IsChecked == true;
+        t.TimetableDutyEnabled = TimetableDutyChk.IsChecked == true;
+        t.DutyStopBeforeClassMinutes = Math.Clamp((int)Math.Round(DutyStopBeforeBox.Value), 0, 120);
+        t.DutyStartAfterSchoolMinutes = Math.Clamp((int)Math.Round(DutyStartAfterBox.Value), 0, 240);
+        t.ScheduleEnabled = TimetableDutyChk.IsChecked == true ? false : ScheduleChk.IsChecked == true;
         t.SchedulePeriods = new List<CameraSchedulePeriod>
         {
             new()
@@ -187,4 +205,8 @@ public sealed partial class ContentTaskEditorDialog : ContentDialog
         t.Note = (NoteBox.Text ?? "").Trim();
         return t;
     }
+
+    /// <summary>本次保存是否首次开启了课表值守（用于弹提示）。</summary>
+    public bool JustEnabledTimetableDuty =>
+        TimetableDutyChk.IsChecked == true && (_editing == null || !_editing.TimetableDutyEnabled);
 }
