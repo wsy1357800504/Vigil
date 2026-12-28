@@ -4,12 +4,12 @@
 
 **Guanlan Vigil**（Vigil）是面向 **学校** 的 Windows 智能值守与课堂内容检测工具：适用于 **教室大屏、机房、自习室、图书馆、考场、值班室** 等场景。屏幕区域监控、教室监控（本机摄像头检测 + 内容检测）、海康 RTSP 实时检测、离线人员与危险行为预警、统一报警中心、应用锁与本地加密，以及法定节假日定时、上课期间不检测（自动读取 ClassIsland 课表）、退出/卸载保护和一键检查更新。
 
-- 当前版本：**dv1.2.1**（正式版，内部版本 `1.2.1`）
-- 上一正式发行版：`dv1.2.0`；此前内测版：`dv1.2.1-insider1.0`
+- 当前版本：**dv1.2.2**（正式版，内部版本 `1.2.2`）
+- 上一正式发行版：`dv1.2.1`；此前内测版：`dv1.2.1-insider1.0`
 - 开发与维护：Vigil Dev Team
 - 许可协议：GPL-3.0（见 [LICENSE](LICENSE)）
-- **Gitee 仓库（优先）**：<https://gitee.com/wsy1357800504/waking-vigil>
-- **GitHub 仓库（回退）**：<https://github.com/wsy1357800504/Vigil>
+- **GitHub 仓库**：<https://github.com/wsy1357800504/Vigil>
+- Gitee 仓库（源码镜像）：<https://gitee.com/wsy1357800504/waking-vigil>
 - 官方文档：<https://wsy1357800504.github.io/Vigil/>
 
 ## 给学校用户的说明
@@ -31,22 +31,20 @@
 
 **推荐通过软件内「关于 → 检查更新」获取最新版本**（操作前会提示需要联网）：
 
-- 自动比对 **Gitee（优先）** 与 **GitHub（回退）** 的发行版与版本号；
+- 访问 **GitHub Releases**（github.com/wsy1357800504/Vigil）自动比对发行版与版本号（自 dv1.2.2 起仅使用 GitHub，不再访问 Gitee）；
 - 支持 **普通版通道**（仅正式版）与 **Insider 通道**（含内测版）；
-- 发现新版本后从安装包下载直链下载并校验 SHA-256，随后启动安装程序 **覆盖升级旧版本**（保留 `数据 / 截图 / 录像 / 摄像头 / 实时检测 / 内容检测 / 导出` 等用户文件）。
+- 安装包下载可选渠道（自 dv1.2.2 起）：**加速下载节点**（默认，由 ClassSoftwareHub 项目组提供支持的 Vigil 专用加速下载通道）/ **GitHub 直连** / 公共加速镜像 / 自定义镜像前缀，支持测速；下载失败自动回退 GitHub 直连；
+- 下载完成后校验 SHA-256（`SHA256SUMS.txt` 始终经 GitHub 直链获取），随后启动安装程序 **覆盖升级旧版本**（保留 `数据 / 截图 / 录像 / 摄像头 / 实时检测 / 内容检测 / 导出` 等用户文件）。
 
-也可以手动从发行版页下载（优先 Gitee）：
+也可以手动从 GitHub 发行版页下载：
 
-- Gitee Releases（优先）：<https://gitee.com/wsy1357800504/waking-vigil/releases>
-- GitHub Releases（回退）：<https://github.com/wsy1357800504/Vigil/releases>
+- GitHub Releases：<https://github.com/wsy1357800504/Vigil/releases>
 
-`dv1.2.1` 安装包与便携版文件名：
+`dv1.2.2` 安装包与便携版文件名：
 
-- `GuanlanVigil_Setup_dv1.2.1.exe` —— 完整版安装程序（需管理员权限以安装看门狗隐藏计划任务；默认安装到 `F:\GuanlanVigil`）
-- `GuanlanVigil_PortableLite_dv1.2.1.zip` —— 便携精简版（仅屏幕监控、事件历史与证据包导出）
+- `GuanlanVigil_Setup_dv1.2.2.exe` —— 完整版安装程序（需管理员权限以安装看门狗隐藏计划任务；默认安装到 `F:\GuanlanVigil`）
+- `GuanlanVigil_PortableLite_dv1.2.2.zip` —— 便携精简版（仅屏幕监控、事件历史与证据包导出）
 - `SHA256SUMS.txt` —— SHA-256 校验值
-
-> **关于 Gitee 附件大小限制**：Gitee 单个发行版附件上限 100 MB，因此 `dv1.2.1` 的安装包与便携包在 Gitee 上以分卷附件（`.001` / `.002`）形式上传；软件内「检查更新」会自动按序下载分卷、合并为完整安装包并校验 SHA-256。手动下载时请下载全部分卷后按顺序合并（`copy /b 文件.001+文件.002 完整文件`），GitHub Releases 同时提供完整单文件。
 
 > 源码仓库不直接存放二进制文件；如需从源码构建完整版 / 精简版，请参考 [从源码构建](docs/build.md)。
 
@@ -78,10 +76,10 @@
 - **窗口置顶**：主窗口标题栏新增「置顶：开/关」图钉按钮并记住状态；实时预览窗口保留「置顶」复选框。
 - **监控窗按钮**：屏幕监控与摄像头检测的每个任务卡片新增「监控窗」按钮，误关闭悬浮监控窗后可随时从任务旁重新打开；多个摄像头任务同时运行时，点击某任务旁的「监控窗」会把监控窗切换为该任务的实时预览与状态。
 - **上课期间不检测（ClassIsland 课表）**：偏好设置中可开启；自动检索本机 ClassIsland（运行进程 → `classisland` 协议关联 → `%APPDATA%\ClassIsland\Data` 与常见安装目录 → 手动指定目录），读取 `Settings.json` 与 `Profiles` 课表档案（支持便携版 `data` 子目录与集控档案 `_management-profile.json`）；上课时间段内屏幕监控、摄像头检测、实时检测与内容检测全部暂停检测（不触发、不截图、不录像、不提示音、不通知，遮挡 / 离线 / 声音异常提醒也暂停），下课后自动恢复；偏好设置实时显示今日课表、当前时段与下节课程，页脚与监控窗显示「上课中 · 暂停检测」。
-- **检查更新**：「关于」页内置检查更新，Gitee 优先 / GitHub 回退，普通版 / Insider 通道，联网提示、进度、SHA-256 校验与覆盖升级（详见上文）。
+- **检查更新**：「关于」页内置检查更新，仅使用 GitHub Releases，普通版 / Insider 通道，联网提示、进度、SHA-256 校验与覆盖升级；安装包下载支持多渠道（加速下载节点 / GitHub 直连 / 公共加速镜像 / 自定义前缀）与测速（详见上文）。
 - **版本更新亮点**：版本更新后首次启动只展示本版「更新亮点」页，不重复完整向导；可在「关于」页重新打开初始设置向导。
 - **独立更新日志**：左侧导航「更新日志」页按版本汇总全部记录（当前版本以徽标高亮，历史工程版标注「工程版」标签）。
-- **关于页开源信息**：展示 GPL-3.0 许可说明、项目信息、Gitee / GitHub 仓库、官方文档、Releases、Issues、许可证全文链接与第三方组件许可。
+- **关于页开源信息**：展示 GPL-3.0 许可说明、项目信息、GitHub 仓库、官方文档、Releases、Issues、许可证全文链接与第三方组件许可。
 
 ### 教室监控（原「摄像头监控」）
 左侧导航「教室监控」分为两个页面，均可与屏幕监控、实时检测按下列规则同时运行：
@@ -178,9 +176,9 @@ Guanlan/
 │  ├─ BehaviorAnalyzer.cs          多目标跟踪与 10 类行为启发式判定
 ├─ Services/
 │  ├─ AppPaths.cs                  数据目录、加密存储、任务/历史/报警/内容检测持久化
-│  ├─ ProjectInfo.cs               项目链接、Gitee/GitHub 信息、更新亮点与更新日志数据
+│  ├─ ProjectInfo.cs               项目链接、GitHub 信息、更新亮点与更新日志数据
 │  ├─ HolidayService.cs            法定节假日联网获取、缓存、手动修正与定时判定
-│  ├─ UpdateService.cs             检查更新（Gitee 优先 / GitHub 回退、通道、下载直链、SHA-256 校验）
+│  ├─ UpdateService.cs             检查更新（GitHub Releases、通道、下载直链、SHA-256 校验）
 │  ├─ ClassIslandService.cs / ClassIslandTimetable.cs  检索本机 ClassIsland 并解析课表，判断当前是否上课
 │  ├─ GuardService.cs / AutoStart.cs  看门狗（隐藏计划任务）约定与开机自启
 │  ├─ SecurityService.cs / VaultCrypto.cs / SecureFiles.cs / Totp.cs / DeveloperKey.cs
@@ -196,7 +194,7 @@ Guanlan/
 
 - 所有监控数据保存在本机程序目录（安装版为安装目录）下的 `数据\`、`截图\`、`录像\`、`摄像头\`、`实时检测\`、`内容检测\` 等文件夹中，不上传到任何服务器。
 - **联网场景**（均有明确提示或由用户主动触发）：
-  - 检查更新 / 下载更新：访问 Gitee（优先）与 GitHub（回退）的 API 与发行版下载直链；
+  - 检查更新 / 下载更新：访问 GitHub Releases 的 API 与发行版下载直链；选择「加速下载节点」渠道时，待下载的 GitHub 直链（不含任何用户数据）会经 ClassSoftwareHub 项目组提供的加速下载通道换取限时签名直链后下载（见「鸣谢」）；
   - 获取法定节假日：访问 jsDelivr / GitHub 上的 holiday-cn 数据（失败使用缓存/内置表）；
   - 内容检测选择「联网 AI 视觉识别」时：按检测间隔把屏幕截图上传到用户在偏好设置中配置的第三方接口（选择时弹窗警告）；
   - 实时检测：访问用户填写的局域网摄像头地址（RTSP 拉流与只读校时）；网段扫描只做只读端口探测；
@@ -208,7 +206,12 @@ Guanlan/
 
 完整版本记录（含全部历史工程版）见 [docs/changelog.md](docs/changelog.md) 与软件内「更新日志」页。
 
-### dv1.2.1（当前正式版）
+### dv1.2.2（当前正式版）
+- **检查更新仅使用 GitHub Releases**：不再访问 Gitee（发行版、标签与分卷附件），Gitee 仅作源码镜像；普通版 / Insider 通道逻辑不变。
+- **下载渠道（新增）**：「关于 → 检查更新」新增下载渠道选择：加速下载节点（默认，由 ClassSoftwareHub 项目组提供支持的 Vigil 专用加速下载通道，换取限时签名直链下载、支持断点续传）/ GitHub 直连（兜底）/ 公共加速镜像（ghfast.top / gh-proxy.com / ghproxy.net）/ 自定义镜像前缀（仅 https）；支持测速；下载失败自动回退 GitHub 直连；`SHA256SUMS.txt` 始终经 GitHub 直链获取校验。
+- **鸣谢（新增）**：「关于」页新增「鸣谢」卡片，感谢 ClassSoftwareHub 项目组提供加速下载服务支持（官网 classsoftwarehub.cn · 仓库 github.com/c1201y/ClassSoftwareHub）。
+
+### dv1.2.1（上一正式版）
 - **看门狗改为隐藏计划任务**：不再注册为 Windows 服务，改为任务计划程序中的隐藏任务（`\Microsoft\Windows\GuanlanVigil\Guard`，SYSTEM 身份、开机 / 登录自动启动、每分钟重复触发兜底）；系统服务列表与火绒启动项管理的「启动项」「服务项」「计划任务」中均不再显示；主程序被结束后约 1.5 秒内自动拉起（高优先级）；升级 / 安装时自动清理旧版 `GuanlanVigilGuard` 服务。
 - **上课期间不检测（ClassIsland 课表）**：自动检索本机 ClassIsland（运行进程 → `classisland` 协议关联 → `%APPDATA%\ClassIsland\Data` 等 → 手动指定目录）并读取课表档案，上课时间段内暂停屏幕监控、摄像头检测、实时检测与内容检测，下课后自动恢复；偏好设置、主界面页脚与监控窗显示当前状态。
 - **任务旁「监控窗」按钮**：屏幕监控与摄像头检测的每个任务卡片新增「监控窗」按钮，误关闭悬浮监控窗后可随时重新打开；多个摄像头任务同时运行时点击可切换监控窗显示的任务。
@@ -223,7 +226,7 @@ Guanlan/
 - **退出 / 卸载验证（可选）**：复用应用锁凭据（密码 / 个人恢复密钥 / 开发者验证器 TOTP）；Windows 关机 / 注销不拦截。
 - **看门狗服务 GuanlanVigilGuard**（该内测版为 Windows 服务；正式版 `dv1.2.1` 已改为隐藏计划任务）：随 Windows 自动启动、高优先级守护、被任务管理器结束后自动重启、任务管理器启动页不再显示自启项；进程描述自定义为「教室监控」。
 - **安装更新覆盖旧版本**：固定 AppId、默认目录 `F:\GuanlanVigil`；升级时自动沿用上次安装目录、迁移旧版用户数据并卸载旧版本，保留 `数据 / 截图 / 录像` 等用户文件；快捷方式统一为 `Guanlan Vigil`。
-- **检查更新**：「关于」页新增（操作前提示需要联网），自动比对 Gitee（优先）与 GitHub（回退）发行版，支持普通版 / Insider 通道，下载安装包直链并校验 SHA-256 后启动安装程序覆盖升级。
+- **检查更新**：「关于」页新增（操作前提示需要联网），访问 GitHub Releases 比对发行版与版本号，支持普通版 / Insider 通道，下载安装包直链并校验 SHA-256 后启动安装程序覆盖升级。
 
 ### dv1.2.0（公开发行版 · 普通版通道）
 - Guanlan Vigil 首个公开发行版本：源代码、官方文档与 GPL-3.0 许可公开；完整版安装程序与便携精简版发布到 Releases。
@@ -259,3 +262,9 @@ Guanlan/
 ## 许可
 
 本项目基于 [GNU General Public License v3.0](LICENSE) 开源。你可以依照 GPL-3.0 使用、研究、修改和再分发本程序；分发本程序或其衍生作品时，必须同样以 GPL-3.0 许可开源并提供完整对应源代码；本程序不提供任何明示或暗示的担保。
+
+## 鸣谢
+
+- 感谢 **ClassSoftwareHub 项目组**为项目开发与更新下载提供加速下载服务支持（Vigil 专用加速下载通道）：
+  - 官网：<https://classsoftwarehub.cn/#/home>
+  - 仓库：<https://github.com/c1201y/ClassSoftwareHub>

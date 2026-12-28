@@ -15,6 +15,22 @@ public static class Ui
 {
     public static SolidColorBrush Brush(byte r, byte g, byte b, byte a = 255) => new(Color.FromArgb(a, r, g, b));
 
+    /// <summary>创建一行超链接文本（代码构建弹窗内容用），点击以系统默认方式打开</summary>
+    public static HyperlinkButton LinkText(string url, string text, Action<string>? onClick = null)
+    {
+        var b = new HyperlinkButton
+        {
+            Content = text,
+            NavigateUri = new Uri(url),
+            FontSize = 12.5,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        b.Click += (_, _) => onClick?.Invoke(url);
+        return b;
+    }
+
     // 当前主题调色板（由 App.ApplyThemeFlags / SetLight 更新；代码创建的元素在页面重建后使用新配色）
     private static bool _isLight;
     private static SolidColorBrush _good = Brush(74, 222, 128);

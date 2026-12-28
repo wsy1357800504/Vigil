@@ -257,7 +257,7 @@
                             <Button x:Name="CameraDirButton" Content="打开摄像头目录" Tag="camera" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                             <Button Content="打开数据目录" Tag="data" Click="OpenDir_Click" FontSize="12" Padding="12,5" />
                         </StackPanel>
-                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.1  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
+                        <TextBlock x:Name="VersionFooterText" Text="Guanlan Vigil  ·  版本 dv1.2.2  ·  Vigil Dev Team  ·  开源许可 GPL-3.0  ·  离线 AI：OpenCV Zoo MediaPipe Person Detection（Apache-2.0）  ·  WinUI 3 / .NET 8 / OpenCvSharp 4.11"
                                    FontSize="11.5" Foreground="{ThemeResource SubtleBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>

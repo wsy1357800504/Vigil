@@ -36,6 +36,13 @@ public sealed partial class AboutPage : Page
             UpdateChannelBox.SelectedIndex = ch == "insider" ? 1 : 0;
         }
         catch { UpdateChannelBox.SelectedIndex = 0; }
+        try
+        {
+            string dc = DownloadChannel.Normalize(App.Instance?.Store.Settings.DownloadChannel);
+            int idx = Array.IndexOf(DownloadChannel.AllIds, dc);
+            DownloadChannelBox.SelectedIndex = idx >= 0 ? idx : 0;
+        }
+        catch { DownloadChannelBox.SelectedIndex = 0; }
     }
 
     private UpdateRelease? _lastUpdate;
@@ -61,6 +68,86 @@ public sealed partial class AboutPage : Page
         catch { }
     }
 
+    private string CurrentDownloadChannel => DownloadChannel.Normalize((DownloadChannelBox.SelectedItem as ComboBoxItem)?.Tag as string);
+
+    private async void DownloadChannelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        try
+        {
+            var app = App.Instance;
+            if (app == null || DownloadChannelBox.SelectedItem == null) return;
+            string ch = CurrentDownloadChannel;
+            if (ch == DownloadChannel.Custom)
+            {
+                string? prefix = await PromptMirrorPrefixAsync(app.Store.Settings.MirrorPrefix);
+                if (prefix == null) { DownloadChannelBox.SelectedIndex = 0; return; } // 用户取消 → 回到默认渠道
+                app.Store.Settings.MirrorPrefix = prefix;
+                if (prefix.Length == 0) { DownloadChannelBox.SelectedIndex = 0; return; }
+            }
+            app.Store.Settings.DownloadChannel = ch;
+            app.Store.SaveSettings();
+            SpeedStatusText.Visibility = Visibility.Collapsed;
+        }
+        catch { }
+    }
+
+    /// <summary>输入自定义镜像前缀；返回 null 表示取消，空串表示清除</summary>
+    private async Task<string?> PromptMirrorPrefixAsync(string current)
+    {
+        var box = new TextBox { Text = current, PlaceholderText = "https://your-mirror.example/", FontSize = 13 };
+        var dlg = new ContentDialog
+        {
+            XamlRoot = XamlRoot, Title = "自定义镜像前缀",
+            Content = new StackPanel { Spacing = 8, Children =
+            {
+                new TextBlock { Text = "下载时将在 GitHub 直链前拼接此前缀（前缀须以 / 结尾）。加速效果与稳定性取决于该镜像站，仅接受 https；下载完成后仍会校验 SHA-256。", TextWrapping = TextWrapping.Wrap, FontSize = 12.5 },
+                box
+            }},
+            PrimaryButtonText = "确定", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary
+        };
+        while (true)
+        {
+            if (await dlg.ShowThemedAsync() != ContentDialogResult.Primary) return null;
+            string v = (box.Text ?? "").Trim();
+            if (v.Length == 0) return ""; // 清除
+            if (Uri.TryCreate(v, UriKind.Absolute, out var u) && u.Scheme == "https:")
+                return v.EndsWith('/') ? v : v + "/";
+            dlg.Title = "前缀无效（须为 https:// 开头的完整地址）";
+        }
+    }
+
+    private async void SpeedTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (SpeedRing.IsActive) return;
+        var app = App.Instance;
+        string customPrefix = app?.Store.Settings.MirrorPrefix ?? "";
+        var probes = new List<(string Name, string Url)>
+        {
+            (DownloadChannel.DisplayName(DownloadChannel.Vigil), DownloadChannel.StreamBaseV4),
+            (DownloadChannel.DisplayName(DownloadChannel.Ghfast), DownloadChannel.PrefixOf(DownloadChannel.Ghfast, "")),
+            (DownloadChannel.DisplayName(DownloadChannel.GhProxy), DownloadChannel.PrefixOf(DownloadChannel.GhProxy, "")),
+            (DownloadChannel.DisplayName(DownloadChannel.GhproxyNet), DownloadChannel.PrefixOf(DownloadChannel.GhproxyNet, ""))
+        };
+        if (CurrentDownloadChannel == DownloadChannel.Custom && customPrefix.Length > 0)
+            probes.Add((DownloadChannel.DisplayName(DownloadChannel.Custom), customPrefix));
+        try
+        {
+            SpeedRing.IsActive = true; SpeedRing.Visibility = Visibility.Visible; SpeedTestBtn.IsEnabled = false;
+            SpeedStatusText.Visibility = Visibility.Visible;
+            SpeedStatusText.Text = "正在测速（连接耗时，3 秒超时）…";
+            var tasks = probes.Select(async p => (p.Name, Ms: await DownloadChannel.ProbeAsync(p.Url))).ToArray();
+            await Task.WhenAll(tasks);
+            var rows = tasks.Select(t => t.Result).OrderBy(r => r.Ms < 0 ? long.MaxValue : r.Ms)
+                .Select(r => $"{r.Name}：{(r.Ms < 0 ? "不可达" : $"{r.Ms} ms")}");
+            SpeedStatusText.Text = "测速结果（连接耗时）：" + string.Join(" · ", rows) + "\n注：加速下载节点测的是换链入口可达性，实际下载速度由节点拉取决定。";
+        }
+        catch (Exception ex) { SpeedStatusText.Text = "测速失败：" + ex.Message; }
+        finally
+        {
+            SpeedRing.IsActive = false; SpeedRing.Visibility = Visibility.Collapsed; SpeedTestBtn.IsEnabled = true;
+        }
+    }
+
     private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_updateBusy) return;
@@ -73,7 +160,7 @@ public sealed partial class AboutPage : Page
                     XamlRoot = XamlRoot, Title = "检查更新需要联网",
                     Content = new TextBlock
                     {
-                        Text = $"检查更新与下载更新需要联网：\n• 优先访问 Gitee 仓库（{UpdateService.GiteeRepoUrl}）的发行版与标签；\n• 未找到可用发行版时回退到 GitHub 仓库（{UpdateService.GitHubRepoUrl}）；\n• 发现新版本后将从对应发行版下载安装包直链，并校验 SHA-256。\n\n当前通道：{CurrentChannelName}。是否继续联网检查？",
+                        Text = $"检查更新与下载更新需要联网：\n• 访问 GitHub 仓库（{UpdateService.GitHubRepoUrl}）的 Releases 与版本号；\n• 发现新版本后将从发行版下载安装包直链，并校验 SHA-256。\n\n当前通道：{CurrentChannelName}。是否继续联网检查？",
                         TextWrapping = TextWrapping.Wrap, FontSize = 13
                     },
                     PrimaryButtonText = "继续检查", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary
@@ -84,7 +171,7 @@ public sealed partial class AboutPage : Page
             _updateBusy = true;
             UpdateResultPanel.Visibility = Visibility.Collapsed;
             UpdateProgress.Visibility = Visibility.Collapsed;
-            UpdateStatusText.Text = $"正在联网检查更新（{CurrentChannelName}，Gitee 优先 / GitHub 回退）…";
+            UpdateStatusText.Text = $"正在联网检查更新（{CurrentChannelName}，GitHub Releases）…";
             CheckUpdateBtn.IsEnabled = false;
             UpdateRing.Visibility = Visibility.Visible; UpdateRing.IsActive = true;
             _lastUpdate = null;
@@ -95,13 +182,13 @@ public sealed partial class AboutPage : Page
             var rel = result.Latest;
             _lastUpdate = rel;
             UpdateLatestText.Text = $"最新版本：{rel.Version}" + (string.IsNullOrWhiteSpace(rel.Title) || rel.Title == rel.Version ? "" : $"（{rel.Title}）");
-            UpdateSourceText.Text = $"来源：{(rel.Source == "Gitee" ? "Gitee（优先）" : "GitHub（回退）")} · 通道：{CurrentChannelName} · 当前版本：{App.VersionLabel}" + (rel.PublishedAt.HasValue ? $" · 发布时间：{rel.PublishedAt:yyyy-MM-dd}" : "");
+            UpdateSourceText.Text = $"来源：GitHub · 通道：{CurrentChannelName} · 当前版本：{App.VersionLabel}" + (rel.PublishedAt.HasValue ? $" · 发布时间：{rel.PublishedAt:yyyy-MM-dd}" : "");
             string notes = (rel.Notes ?? "").Trim();
             UpdateNotesText.Text = notes.Length > 600 ? notes[..600] + "…" : notes;
             UpdateNotesText.Visibility = notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             bool hasInstaller = rel.HasInstaller;
             UpdateDownloadBtn.Content = hasInstaller ? "下载并安装更新" : "暂无安装包直链（打开发行页）";
-            UpdatePageBtn.Content = rel.Source == "Gitee" ? "打开 Gitee 发行页" : "打开 GitHub 发行页";
+            UpdatePageBtn.Content = "打开 GitHub 发行页";
             UpdateResultPanel.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
@@ -123,18 +210,42 @@ public sealed partial class AboutPage : Page
         if (rel == null) return;
         if (!rel.HasInstaller)
         {
-            OpenUrl(string.IsNullOrEmpty(rel.PageUrl) ? UpdateService.GiteeReleasesUrl : rel.PageUrl);
+            OpenUrl(string.IsNullOrEmpty(rel.PageUrl) ? UpdateService.GitHubReleasesUrl : rel.PageUrl);
             return;
         }
         var asset = rel.InstallerAsset!;
+        string dlChannel = CurrentDownloadChannel;
+        string mirrorPrefix = App.Instance?.Store.Settings.MirrorPrefix ?? "";
+        if (dlChannel == DownloadChannel.Custom && mirrorPrefix.Length == 0) dlChannel = DownloadChannel.GitHub;
         try
         {
+            if (dlChannel == DownloadChannel.Vigil)
+            {
+                // 致谢/免责弹窗：每次走加速下载节点都弹出（不做「不再提示」记忆）
+                var thanks = new ContentDialog
+                {
+                    XamlRoot = XamlRoot, Title = "加速下载节点",
+                    Content = new StackPanel { Spacing = 8, Children =
+                    {
+                        new TextBlock { Text = "本次下载将通过「加速下载节点」进行：节点不保证始终可用，失败时会自动改用 GitHub 官方直连；下载完成后仍会校验 SHA-256。\n\n本服务由 ClassSoftwareHub 提供支持，感谢其公益加速。", TextWrapping = TextWrapping.Wrap, FontSize = 13 },
+                        new TextBlock { Text = "官网：", FontSize = 12 },
+                        Ui.LinkText("https://classsoftwarehub.cn/#/home", "classsoftwarehub.cn（ClassSoftwareHub 官网）", u => OpenUrl(u)),
+                        Ui.LinkText("https://github.com/c1201y/ClassSoftwareHub", "github.com/c1201y/ClassSoftwareHub（仓库）", u => OpenUrl(u)),
+                        Ui.LinkText("https://ifdian.net/a/TinyNickCSHub", "ifdian.net/a/TinyNickCSHub（爱发电·支持作者）", u => OpenUrl(u))
+                    }},
+                    PrimaryButtonText = "继续下载（加速）", SecondaryButtonText = "改用官方直连", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary
+                };
+                var r = await thanks.ShowThemedAsync();
+                if (r == ContentDialogResult.Primary) { /* 保持加速渠道 */ }
+                else if (r == ContentDialogResult.Secondary) dlChannel = DownloadChannel.GitHub;
+                else return;
+            }
             var confirm = new ContentDialog
             {
                 XamlRoot = XamlRoot, Title = "下载并安装更新（需要联网）",
                 Content = new TextBlock
                 {
-                    Text = $"将从{ (rel.Source == "Gitee" ? " Gitee（优先）" : " GitHub（Gitee 无可用发行版，已回退）") }下载安装包直链：\n{asset.Name}{(asset.Size > 0 ? $"（约 {asset.Size / 1024.0 / 1024.0:F1} MB）" : "")}\n\n下载完成后会校验 SHA-256 并启动安装程序；安装程序会覆盖升级旧版本并保留 数据 / 截图 / 录像 等用户文件（需要管理员权限）。是否继续？",
+                    Text = $"将通过「{DownloadChannel.DisplayName(dlChannel)}」下载安装包：\n{asset.Name}{(asset.Size > 0 ? $"（约 {asset.Size / 1024.0 / 1024.0:F1} MB）" : "")}\n\n下载完成后会校验 SHA-256 并启动安装程序；安装程序会覆盖升级旧版本并保留 数据 / 截图 / 录像 等用户文件（需要管理员权限）。是否继续？",
                     TextWrapping = TextWrapping.Wrap, FontSize = 13
                 },
                 PrimaryButtonText = "开始下载", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary
@@ -143,7 +254,7 @@ public sealed partial class AboutPage : Page
             _updateBusy = true;
             CheckUpdateBtn.IsEnabled = false; UpdateDownloadBtn.IsEnabled = false; UpdatePageBtn.IsEnabled = false;
             UpdateProgress.Visibility = Visibility.Visible; UpdateProgress.Value = 0;
-            UpdateStatusText.Text = $"正在从 {(rel.Source == "Gitee" ? "Gitee" : "GitHub")} 下载 {asset.Name} …";
+            UpdateStatusText.Text = $"正在从{DownloadChannel.DisplayName(dlChannel)}下载 {asset.Name} …";
             var progress = new Progress<(long Done, long Total)>(p =>
             {
                 if (p.Total > 0)
@@ -154,14 +265,14 @@ public sealed partial class AboutPage : Page
                 }
                 else UpdateStatusText.Text = $"正在下载 {asset.Name}：{p.Done / 1024.0 / 1024.0:F1} MB";
             });
-            var (ok, pathOrErr) = await UpdateService.DownloadInstallerAsync(rel, progress, CancellationToken.None);
+            var (ok, pathOrErr, via) = await UpdateService.DownloadInstallerAsync(rel, progress, CancellationToken.None, dlChannel, mirrorPrefix);
             if (!ok)
             {
-                UpdateStatusText.Text = "更新失败：" + pathOrErr;
+                UpdateStatusText.Text = "更新失败：" + pathOrErr + (via.Length > 0 ? $"（实际渠道：{via}）" : "");
                 return;
             }
             UpdateProgress.Value = 100;
-            UpdateStatusText.Text = $"下载完成并通过校验：{pathOrErr}\n正在启动安装程序（覆盖升级旧版本并保留用户数据，请在 UAC 提示中允许）…";
+            UpdateStatusText.Text = $"下载完成并通过校验（渠道：{via}）：{pathOrErr}\n正在启动安装程序（覆盖升级旧版本并保留用户数据，请在 UAC 提示中允许）…";
             try
             {
                 Process.Start(new ProcessStartInfo(pathOrErr) { UseShellExecute = true });
@@ -177,7 +288,7 @@ public sealed partial class AboutPage : Page
         }
     }
 
-    private void UpdatePage_Click(object sender, RoutedEventArgs e) => OpenUrl(string.IsNullOrEmpty(_lastUpdate?.PageUrl) ? UpdateService.GiteeReleasesUrl : _lastUpdate!.PageUrl);
+    private void UpdatePage_Click(object sender, RoutedEventArgs e) => OpenUrl(string.IsNullOrEmpty(_lastUpdate?.PageUrl) ? UpdateService.GitHubReleasesUrl : _lastUpdate!.PageUrl);
 
     private static void OpenUrl(string url)
     {

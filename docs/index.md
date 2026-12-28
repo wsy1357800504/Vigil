@@ -6,26 +6,23 @@ title: Guanlan Vigil 官方文档
 
 **Guanlan Vigil**（Vigil）是面向 **学校** 的 Windows 智能值守与课堂内容检测工具，由 **Vigil Dev Team** 开发与维护。适用于 **教室大屏、机房、自习室、图书馆、考场、值班室** 等场景：屏幕区域监控、教室监控（本机摄像头检测 + 内容检测）、海康 RTSP 实时检测、离线人员与危险行为预警、统一报警中心、应用锁与本地加密，以及法定节假日定时、退出/卸载保护和检查更新。
 
-当前版本：**dv1.2.1**（正式版，内部文件版本 `1.2.1`）  
-上一正式发行版：`dv1.2.0`；此前内测版：`dv1.2.1-insider1.0`  
-开源许可：[GNU GPL v3.0](https://gitee.com/wsy1357800504/waking-vigil/blob/main/LICENSE)  
-**Gitee 仓库（优先）**：<https://gitee.com/wsy1357800504/waking-vigil>  
-**GitHub 仓库（回退）**：<https://github.com/wsy1357800504/Vigil>  
+当前版本：**dv1.2.2**（正式版，内部文件版本 `1.2.2`）  
+上一正式发行版：`dv1.2.1`；更早正式发行版：`dv1.2.0`；此前内测版：`dv1.2.1-insider1.0`  
+开源许可：[GNU GPL v3.0](https://github.com/wsy1357800504/Vigil/blob/main/LICENSE)  
+**GitHub 仓库**：<https://github.com/wsy1357800504/Vigil>  
+Gitee 仓库（源码镜像）：<https://gitee.com/wsy1357800504/waking-vigil>  
 官方文档站：<https://wsy1357800504.github.io/Vigil/>
 
 ## 下载与更新
 
-推荐在软件内使用 **「关于 → 检查更新」**（操作前会提示需要联网）：自动比对 **Gitee（优先）** 与 **GitHub（回退）** 的发行版与版本号，支持 **普通版通道（仅正式版）** 与 **Insider 通道（含内测版）**；发现新版本后从安装包下载直链下载并校验 SHA-256，随后启动安装程序覆盖升级旧版本（保留用户数据）。
+推荐在软件内使用 **「关于 → 检查更新」**（操作前会提示需要联网）：访问 **GitHub Releases** 自动比对发行版与版本号（自 dv1.2.2 起仅使用 GitHub，不再访问 Gitee），支持 **普通版通道（仅正式版）** 与 **Insider 通道（含内测版）**；发现新版本后可从 **加速下载节点（由 ClassSoftwareHub 项目组提供支持）/ GitHub 直连 / 公共加速镜像** 等渠道下载并校验 SHA-256，随后启动安装程序覆盖升级旧版本（保留用户数据）。
 
-也可以从发行版页手动下载：
+也可以从 GitHub 发行版页手动下载：
 
-- **Gitee Releases（优先）**：<https://gitee.com/wsy1357800504/waking-vigil/releases>
-- **GitHub Releases（回退）**：<https://github.com/wsy1357800504/Vigil/releases>
-- 完整版安装程序：`GuanlanVigil_Setup_dv1.2.1.exe`（默认安装到 `F:\GuanlanVigil`，覆盖升级旧版本并保留用户数据；安装看门狗隐藏计划任务需要管理员权限）
-- 便携精简版：`GuanlanVigil_PortableLite_dv1.2.1.zip`（仅屏幕监控、事件历史与证据包导出）
+- **GitHub Releases**：<https://github.com/wsy1357800504/Vigil/releases>
+- 完整版安装程序：`GuanlanVigil_Setup_dv1.2.2.exe`（默认安装到 `F:\GuanlanVigil`，覆盖升级旧版本并保留用户数据；安装看门狗隐藏计划任务需要管理员权限）
+- 便携精简版：`GuanlanVigil_PortableLite_dv1.2.2.zip`（仅屏幕监控、事件历史与证据包导出）
 - 校验值：`SHA256SUMS.txt`
-
-> **Gitee 附件限制**：Gitee 单个附件上限 100 MB，因此安装包与便携包在 Gitee Releases 中以分卷附件（`.001` / `.002`）上传；软件内「关于 → 检查更新」会自动下载全部分卷并合并、校验 SHA-256。GitHub Releases 提供完整单文件。
 
 > 两个版本的区别详见 [安装与快速上手](getting-started.md#版本与区别)。
 
@@ -57,7 +54,7 @@ title: Guanlan Vigil 官方文档
 | [常见问题与故障排查](faq.md) | 上课期间不检测（ClassIsland）、监控窗按钮、教室监控与内容检测、法定节假日、检查更新、退出保护、实时检测 401 / 卡顿、行为误报等 |
 | [从源码构建](build.md) | 开发环境、依赖、构建与发布命令、看门狗隐藏计划任务、品牌化安装程序与打包注意事项 |
 | [架构概览](architecture.md) | 模块划分、线程模型、性能设计、教室监控·内容检测、ClassIsland 课表读取、更新与看门狗 |
-| [版本记录](changelog.md) | dv1.2.1 及全部历史版本（历史工程版 / 内测版均标注） |
+| [版本记录](changelog.md) | dv1.2.2 及全部历史版本（历史工程版 / 内测版均标注） |
 | [隐私政策与开源许可](privacy-and-license.md) | 本地数据、隐私承诺、联网场景、第三方组件与许可 |
 
 ## 功能总览
@@ -73,6 +70,13 @@ title: Guanlan Vigil 官方文档
 - **法定节假日**：联网自动获取当年及次年节假日与调休安排并缓存（断网使用内置表），支持手动修正；所有定时可选法定节假日运行 / 不运行（默认不运行），调休补班日按工作日处理。
 - **报警信息与事件历史**：汇总四类来源的行为报警与监测提醒；事件历史分屏幕监控 / 摄像头检测 / 实时检测 / 内容检测记录，内置回放、证据包导出（ZIP 或加密 `.glvpkg`）。
 - **应用锁与退出保护**：PBKDF2 + AES-256-GCM 本地加密、个人恢复密钥、开发者应急密钥 / TOTP、Windows Hello、隐私模式；可选开启退出 / 卸载验证；看门狗以隐藏计划任务（`\Microsoft\Windows\GuanlanVigil\Guard`）随 Windows 自动启动并守护程序运行，不再注册为 Windows 服务，火绒启动项管理中不显示。
-- **检查更新与覆盖升级**：关于页检查更新（Gitee 优先 / GitHub 回退、普通版 / Insider 通道、联网提示、SHA-256 校验）；安装程序固定 AppId，更新时覆盖升级旧版本并迁移保留用户数据。
+- **检查更新与覆盖升级**：关于页检查更新（仅使用 GitHub Releases、普通版 / Insider 通道、联网提示、SHA-256 校验）；安装程序固定 AppId，更新时覆盖升级旧版本并迁移保留用户数据。
 
 > **识别能力说明**：人员行为检测基于离线 AI 人物检测 + 多目标跟踪 + 启发式规则，不带 GPU / NPU 加速，属于**辅助识别**，复杂场景可能误报或漏报，请阅读 [人员行为检测与预警模式](behavior-detection.md) 中的局限说明并结合现场调参。
+
+## 鸣谢
+
+感谢 **ClassSoftwareHub 项目组**为 Guanlan Vigil 的开发与更新下载提供**加速下载服务**支持（Vigil 专用加速下载通道；软件内「关于 → 检查更新 → 下载渠道 → 加速下载节点」由该服务提供）。
+
+- 官网：<https://classsoftwarehub.cn/#/home>
+- 仓库：<https://github.com/c1201y/ClassSoftwareHub>

@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>GuanlanGuard</AssemblyName>
     <RootNamespace>GuanlanGuard</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <AssemblyTitle>教室监控</AssemblyTitle>
     <Product>Guanlan Vigil</Product>
     <Company>Vigil Dev Team</Company>

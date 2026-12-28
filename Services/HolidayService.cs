@@ -47,7 +47,7 @@ public static class HolidayService
     private static HttpClient CreateHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-        try { c.DefaultRequestHeaders.UserAgent.ParseAdd("GuanlanVigil/1.2.1"); } catch { }
+        try { c.DefaultRequestHeaders.UserAgent.ParseAdd("GuanlanVigil/1.2.2"); } catch { }
         return c;
     }
 
@@ -255,7 +255,7 @@ public static class HolidayService
         {
             string url = $"https://api.github.com/repos/NateScarlet/holiday-cn/contents/{year}.json";
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.TryAddWithoutValidation("User-Agent", "GuanlanVigil/1.2.1");
+            req.Headers.TryAddWithoutValidation("User-Agent", "GuanlanVigil/1.2.2");
             req.Headers.TryAddWithoutValidation("Accept", "application/vnd.github+json");
             using var resp = await Http.SendAsync(req).ConfigureAwait(false);
             if (resp.IsSuccessStatusCode)

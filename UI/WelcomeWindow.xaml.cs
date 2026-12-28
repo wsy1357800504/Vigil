@@ -233,7 +233,7 @@ public sealed partial class WelcomeWindow : Window
         HelloLine.Text = "欢迎使用 Guanlan Vigil";
         WelcomeSubText.Text = "离线 AI 屏幕 / 摄像头 / 海康实时检测智能监控 —— 本地处理、不上传。"
             + (App.IsLiteEdition ? "\n当前为便携精简版：包含屏幕监控、事件历史与证据包导出。" : "")
-            + "\n本版亮点：上课期间不检测（自动读取 ClassIsland 课表）· 任务旁「监控窗」按钮 · 看门狗改为隐藏计划任务（火绒启动项管理中不再显示）· 版本 dv1.2.1。"
+            + "\n本版亮点：检查更新改为仅使用 GitHub Releases · 完整保留上课期间不检测、任务「监控窗」按钮与隐藏计划任务看门狗 · 版本 dv1.2.2。"
             + "\n接下来约 1 分钟完成外观、基础偏好与功能导览配置，之后可在「偏好设置」中随时修改。";
 
         BuildTourCards();

@@ -32,7 +32,7 @@
                                 </Border>
                             </StackPanel>
                             <TextBlock Text="屏幕与摄像头智能监控 · 离线 AI · 教室大屏值守助手" FontSize="13.5" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap" />
-                            <TextBlock x:Name="AboutVersionText" Text="版本 dv1.2.1" FontSize="13" Foreground="{ThemeResource AccentSoftBrush}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="AboutVersionText" Text="版本 dv1.2.2" FontSize="13" Foreground="{ThemeResource AccentSoftBrush}" FontWeight="SemiBold" />
                             <TextBlock x:Name="AboutDeveloperText" Text="由 Vigil Dev Team 开发与维护" FontSize="12.5" Foreground="{ThemeResource MutedBrush}" />
                             <TextBlock x:Name="AboutEditionText" Visibility="Collapsed" FontSize="12.5" Foreground="{ThemeResource WarnBrush}" TextWrapping="Wrap" />
                         </StackPanel>
@@ -43,7 +43,7 @@
                     <StackPanel Spacing="9">
                         <TextBlock Text="检查更新" Style="{StaticResource SectionTitleStyle}" />
                         <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap"
-                                   Text="检查并下载更新需要联网：将优先访问 Gitee 仓库（gitee.com/wsy1357800504/waking-vigil）的发行版，未找到可用发行版时自动回退到 GitHub（github.com/wsy1357800504/Vigil）；下载安装包会产生网络流量。下载完成后会校验 SHA-256，并启动安装程序覆盖升级旧版本（保留 数据 / 截图 / 录像 等用户文件）。" />
+                                   Text="检查并下载更新需要联网：将访问 GitHub 仓库（github.com/wsy1357800504/Vigil）的 Releases；下载安装包会产生网络流量。下载完成后会校验 SHA-256，并启动安装程序覆盖升级旧版本（保留 数据 / 截图 / 录像 等用户文件）。" />
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock Text="更新通道" FontSize="13" Foreground="{ThemeResource TextBodyBrush}" VerticalAlignment="Center" />
                             <ComboBox x:Name="UpdateChannelBox" MinWidth="250" SelectionChanged="UpdateChannelBox_SelectionChanged">
@@ -53,6 +53,20 @@
                             <Button x:Name="CheckUpdateBtn" Content="检查更新" Style="{StaticResource AccentButtonStyle}" Click="CheckUpdate_Click" Padding="14,6" CornerRadius="6" />
                             <ProgressRing x:Name="UpdateRing" Width="18" Height="18" IsActive="False" Visibility="Collapsed" VerticalAlignment="Center" />
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="下载渠道" FontSize="13" Foreground="{ThemeResource TextBodyBrush}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="DownloadChannelBox" MinWidth="250" SelectionChanged="DownloadChannelBox_SelectionChanged">
+                                <ComboBoxItem Content="加速下载节点（推荐）" Tag="vigil" />
+                                <ComboBoxItem Content="GitHub 直连" Tag="github" />
+                                <ComboBoxItem Content="ghfast.top" Tag="ghfast" />
+                                <ComboBoxItem Content="gh-proxy.com" Tag="ghproxy" />
+                                <ComboBoxItem Content="ghproxy.net" Tag="ghproxynet" />
+                                <ComboBoxItem Content="自定义镜像前缀…" Tag="custom" />
+                            </ComboBox>
+                            <Button x:Name="SpeedTestBtn" Content="测速" Click="SpeedTest_Click" Padding="12,6" CornerRadius="6" />
+                            <ProgressRing x:Name="SpeedRing" Width="16" Height="16" IsActive="False" Visibility="Collapsed" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="SpeedStatusText" FontSize="12" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                         <TextBlock x:Name="UpdateStatusText" FontSize="12.5" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap" Text="尚未检查更新。点击「检查更新」后会先提示该操作需要联网。" />
                         <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Value="0" Visibility="Collapsed" Height="4" />
                         <StackPanel x:Name="UpdateResultPanel" Spacing="8" Visibility="Collapsed">
@@ -63,6 +77,18 @@
                                 <Button x:Name="UpdateDownloadBtn" Content="下载并安装更新" Style="{StaticResource AccentButtonStyle}" Click="UpdateDownload_Click" Padding="12,6" CornerRadius="6" />
                                 <Button x:Name="UpdatePageBtn" Content="打开发行页" Click="UpdatePage_Click" Padding="12,6" CornerRadius="6" />
                             </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="鸣谢" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource TextSoftBrush}" TextWrapping="Wrap"
+                                   Text="感谢 ClassSoftwareHub 项目组为本软件的开发与更新下载提供加速下载服务支持（Vigil 专用加速下载通道）。「关于 → 检查更新」中的「加速下载节点」渠道由该服务提供；服务不保证始终可用，不可用时软件会自动改用 GitHub 官方直连。欢迎前往他们的官网与仓库了解与支持：" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <HyperlinkButton Content="ClassSoftwareHub 官网（classsoftwarehub.cn）" NavigateUri="https://classsoftwarehub.cn/#/home" FontSize="12.5" Padding="0" />
+                            <HyperlinkButton Content="ClassSoftwareHub 仓库（github.com/c1201y/ClassSoftwareHub）" NavigateUri="https://github.com/c1201y/ClassSoftwareHub" FontSize="12.5" Padding="0" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -165,7 +191,7 @@
                 <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <StackPanel Spacing="10">
                         <TextBlock Text="开发与反馈" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock x:Name="AboutFooterText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.1  ·  Vigil Dev Team。感谢使用本软件，欢迎通过发布渠道向 Vigil Dev Team 反馈使用体验与功能建议。" />
+                        <TextBlock x:Name="AboutFooterText" Style="{StaticResource MutedTextStyle}" Foreground="{ThemeResource MutedBrush}" Text="Guanlan Vigil  ·  版本 dv1.2.2  ·  Vigil Dev Team。感谢使用本软件，欢迎通过发布渠道向 Vigil Dev Team 反馈使用体验与功能建议。" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Content="查看更新日志" Click="OpenChangelog_Click" Style="{StaticResource AccentButtonStyle}" FontSize="12" Padding="12,6" CornerRadius="6" />
                             <Button Content="重新打开欢迎页（配置向导）" Click="ReopenWelcome_Click" FontSize="12" Padding="12,6" CornerRadius="6" />
